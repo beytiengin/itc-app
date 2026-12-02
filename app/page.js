@@ -200,8 +200,9 @@ export default function AnaSayfa() {
     bataryaDurumGetir().then(setProfil);
   }, [kullanici]);
 
-  // Karar 65: durumlar bataryadan türer — çekirdek = intake + type_lens + aps + emotional.
-  const CEKIRDEK_SLUGLAR = ['intake', 'type_lens', 'aps', 'emotional'];
+  // Kısa giriş (Beyti kararı · Kasım 2026): çekirdek = intake + type_lens.
+  // APS/Emotional opsiyonele taşındı; karakter erişimi onlara bağlı değil (Karar 21).
+  const CEKIRDEK_SLUGLAR = ['intake', 'type_lens'];
   const cekirdekTam = !!(profil && !profil.girisYok && profil.moduller &&
     CEKIRDEK_SLUGLAR.every((m) => profil.moduller.has(m)));
   const bataryaBos = !!(profil && !profil.onamVar && profil.moduller && profil.moduller.size === 0);

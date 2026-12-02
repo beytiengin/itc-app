@@ -29,7 +29,7 @@
 
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { karakterGetir } from '../../../../lib/karakterGetir';
 import hamletI18n, { hamletIcerik } from '../../../../../data/hamlet-i18n';
 import { useDil, ceviri } from '../../../../lib/dil';
@@ -48,6 +48,10 @@ import KisimSifir from '../../../../../components/KisimSifir';
 import BaselineKunye from '../../../../../components/BaselineKunye';
 import BoslukYuruyusu from '../../../../../components/BoslukYuruyusu';
 import KartCatali from '../../../../../components/KartCatali';
+import DoorwayGirisi from '../../../../../components/DoorwayGirisi';
+import { doorwayKopruAcik } from '../../../../../lib/flags';
+import { bataryaKopru } from '../../../../lib/batarya-kopru';
+import { typeLensSonucGetir } from '../../../../lib/batarya-kaydet';
 
 const TON = 'var(--accent)';
 const KARAKTER = 'hamlet';
@@ -179,6 +183,23 @@ export default function ElYazmasiSayfasi() {
   const [topraklanma, setTopraklanma] = useState(null);
   // Yürüyüş tam-ekran overlay'i (Willy paritesi) — { tip:'bosluk'|'sahne', no } | null
   const [yuruyusHedef, setYuruyusHedef] = useState(null);
+
+  // Doorway köprüsü — SESSİZ (Karar 31). FLAG arkasında (varsayılan KAPALI;
+  // placement onayı Filiz'de). Kapalıysa null kalır → mevcut davranış.
+  const [kopru, setKopru] = useState(null);
+  useEffect(() => {
+    if (!doorwayKopruAcik()) return;
+    let iptal = false;
+    (async () => {
+      try {
+        const s = await typeLensSonucGetir();
+        if (!iptal) setKopru(bataryaKopru(s?.hipotez));
+      } catch (e) { /* köprü isteğe bağlı — sessiz geç */ }
+    })();
+    return () => { iptal = true; };
+  }, []);
+  // İlk boşluk düğümü — doorway girişi yalnız burada gösterilir.
+  const ilkBoslukNo = useMemo(() => akis.find((d) => d.tip === 'bosluk')?.veri?.no, [akis]);
 
   useEffect(() => {
     let iptal = false;
@@ -369,8 +390,9 @@ export default function ElYazmasiSayfasi() {
                   />
                 </div>
               ) : (
+                <Fragment key={`${d.tip}-${d.veri.no}`}>
+                  {d.tip === 'bosluk' && d.veri.no === ilkBoslukNo && <DoorwayGirisi kopru={kopru} />}
                 <DugumGrubu
-                  key={`${d.tip}-${d.veri.no}`}
                   domId={`${d.tip}-${d.veri.no}`}
                   dugum={d}
                   acik={acikPanel?.tip === d.tip && acikPanel?.no === d.veri.no}
@@ -390,6 +412,7 @@ export default function ElYazmasiSayfasi() {
                   acikKapiKey={acikKapiKey}
                   onTopraklanmaAc={(baslik) => setTopraklanma(baslik)}
                 />
+                </Fragment>
               )
             ))}
           </div>
