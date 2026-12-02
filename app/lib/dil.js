@@ -39,11 +39,47 @@ export function DilProvider({ children }) {
 
 export const useDil = () => useContext(DilContext);
 
-// Kısa yardımcı: sözlük nesnesinden aktif dili seç.
+// Kısa yardımcı: sözlük nesnesinden aktif dili DEEP-MERGE ile seç.
 // Kullanım: const s = ceviri(willyI18n, dil); s.nav.kalibrasyon
-// Fallback zinciri: aktif dil → en → tr. `de` (Almanca) altyapısı Faz 0'da
-// kuruldu; içerik blokları henüz yok — `de` seçildiğinde sözlük `en`'e düşer
-// (Türkçe değil, çünkü Alman kullanıcı için İngilizce daha yakın).
+//
+// Fallback zinciri anahtar BAZINDA (üst-seviye değil): de → en → tr. Yani
+// aktif dilde EKSİK (undefined) bir alt-anahtar bir üst dile düşer; tr taban.
+// `de` (Almanca) için gerçek içerik vardır (chrome + karakter chrome); eksik
+// alanlar artık `en`'e düşer (Alman kullanıcı için İngilizce Türkçeden yakın),
+// sonra `tr`. `en` için eksikler doğrudan `tr`'ye düşer.
+//
+// Not: Sonuç (sozluk, dil) başına CACHE'lenir (WeakMap) — sözlükler modül-sabiti
+// olduğundan deep-merge yalnız ilk çağrıda hesaplanır; sonraki render'lar O(1).
+function nesneMi(x) { return x && typeof x === 'object' && !Array.isArray(x); }
+function derinBirlestir(taban, ustu) {
+  if (ustu === undefined) return taban;
+  if (nesneMi(taban) && nesneMi(ustu)) {
+    const r = { ...taban };
+    for (const k in ustu) r[k] = derinBirlestir(taban[k], ustu[k]);
+    return r;
+  }
+  return ustu; // dizi/ilkel: tanımlıysa üst dil kazanır
+}
+
+const _ceviriCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+
 export function ceviri(sozluk, dil) {
-  return sozluk[dil] || sozluk.en || sozluk.tr;
+  if (!sozluk) return sozluk;
+  const d = (dil === 'tr' || dil === 'en' || dil === 'de') ? dil : 'tr';
+  if (_ceviriCache) {
+    let perDil = _ceviriCache.get(sozluk);
+    if (perDil && d in perDil) return perDil[d];
+    if (!perDil) { perDil = {}; _ceviriCache.set(sozluk, perDil); }
+    perDil[d] = _ceviriHesapla(sozluk, d);
+    return perDil[d];
+  }
+  return _ceviriHesapla(sozluk, d);
+}
+
+function _ceviriHesapla(sozluk, d) {
+  const tr = sozluk.tr || {};
+  if (d === 'tr') return tr;
+  const trEn = sozluk.en ? derinBirlestir(tr, sozluk.en) : tr;   // en > tr
+  if (d === 'en') return trEn;
+  return sozluk.de ? derinBirlestir(trEn, sozluk.de) : trEn;      // de > en > tr
 }
