@@ -18,6 +18,9 @@
 // NOT (telif): Shakespeare kamuya açıktır — Hamlet gibi serbest. macbeth.de.js
 // Schlegel-Tieck paraleli olur, Sprint 5'te.
 
+import macbethDE from './karakterler/macbeth.de';
+import { birlestir } from '../app/lib/karakterGetir';
+
 const macbethI18n = {
   tr: {
     nav: {
@@ -2326,9 +2329,9 @@ const macbethI18n = {
 // İçerik diline göre karakter verisini döndürür.
 // EN'de en.icerik overlay'i devreye girer (Willy şablonu); tr/de değişmez.
 export function macbethIcerik(dil, macbethData) {
-  if (dil !== 'en') return macbethData;
+  if (dil === 'tr') return macbethData;
   const e = macbethI18n.en.icerik;
-  return {
+  const en = {
     ...macbethData,
     donem: e.donem,
     tur: e.tur,
@@ -2340,6 +2343,10 @@ export function macbethIcerik(dil, macbethData) {
     tercihler: e.tercihler,
     boslukSet: e.boslukSet,
   };
+  if (dil === 'en') return en;
+  // de (ve gelecekteki diller): EN overlay TABAN, Almanca katman üstte →
+  // de > en > tr. Almancada eksik alanlar TR'ye değil EN'e düşer.
+  return birlestir(en, macbethDE);
 }
 
 export default macbethI18n;

@@ -22,6 +22,9 @@
 // EN'e geçişte ilgili sayfa, veri yerine bu sözlüğün `icerik` dalını okur.
 // Anahtarlar willy.js'deki id/sıra ile hizalı tutulmalı.
 
+import willyDE from './karakterler/willy.de';
+import { birlestir } from '../app/lib/karakterGetir';
+
 const willyI18n = {
   // ─────────────────────────────────────────────────────────────────────────
   tr: {
@@ -2571,9 +2574,9 @@ const willyI18n = {
 // İçerik diline göre karakter verisini döndürür. EN'de çevrili icerik dalını
 // TR kaynağın (willy.js) üzerine yazar; çevrilmemiş alanlar TR'ye düşer.
 export function willyIcerik(dil, willyData) {
-  if (dil !== 'en') return willyData;
+  if (dil === 'tr') return willyData;
   const e = willyI18n.en.icerik;
-  return {
+  const en = {
     ...willyData,
     tur: e.tur,
     ozet: e.ozet,
@@ -2584,6 +2587,10 @@ export function willyIcerik(dil, willyData) {
     tercihler: e.tercihler,
     boslukSet: e.boslukSet,
   };
+  if (dil === 'en') return en;
+  // de (ve gelecekteki diller): EN overlay TABAN, Almanca katman üstte →
+  // de > en > tr. Almancada eksik alanlar TR'ye değil EN'e düşer.
+  return birlestir(en, willyDE);
 }
 
 export default willyI18n;

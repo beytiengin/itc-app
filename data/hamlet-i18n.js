@@ -26,6 +26,9 @@
 //   son söz senin: hub kart açıklamaları, oyunOncesi.acilis1/2 + ilke2 alıntısı,
 //   yazarinCercevesi.acilis, timeline.acilis. Bunlar bul-değiştir değil, yazarlık.
 
+import hamletDE from './karakterler/hamlet.de';
+import { birlestir } from '../app/lib/karakterGetir';
+
 const hamletI18n = {
   tr: {
     nav: {
@@ -105,6 +108,7 @@ const hamletI18n = {
     // adapt edildi. Klinik metinler TASLAK (Beyti/Filiz onaylar).
     elYazmasi: {
       altyazi: 'El yazması',
+      doorwayGiris: 'Bir giriş',
       kunyeBaslik: 'Künye',
       kaynakMetin: 'metin',
       kaynakCikarim: 'çıkarım',
@@ -502,6 +506,7 @@ const hamletI18n = {
 
     elYazmasi: {
       altyazi: 'Manuscript',
+      doorwayGiris: 'A way in',
       kunyeBaslik: 'Profile',
       kaynakMetin: 'text',
       kaynakCikarim: 'inference',
@@ -1946,6 +1951,7 @@ const hamletI18n = {
 
     elYazmasi: {
       altyazi: 'Das Manuskript',
+      doorwayGiris: 'Ein Einstieg',
       kunyeBaslik: 'Profil',
       kaynakMetin: 'Text',
       kaynakCikarim: 'Schluss',
@@ -2265,9 +2271,9 @@ const hamletI18n = {
 // üzerine yazar (Willy pattern). Çevrilmemiş kalan alanlar (id, no'lar, sicaklik
 // vb. sayısal/strüktürel alanlar) TR'ye düşer. willyIcerik() ile aynı imza.
 export function hamletIcerik(dil, hamletData) {
-  if (dil !== 'en') return hamletData;
+  if (dil === 'tr') return hamletData;
   const e = hamletI18n.en.icerik;
-  return {
+  const en = {
     ...hamletData,
     tur: e.tur,
     ozet: e.ozet,
@@ -2283,6 +2289,10 @@ export function hamletIcerik(dil, hamletData) {
     // ceviri sadakati onayi alindi.
     boslukSet: e.boslukSet,
   };
+  if (dil === 'en') return en;
+  // de (ve gelecekteki diller): EN overlay TABAN, Almanca katman (hamlet.de)
+  // üstte → de > en > tr. Almancada EKSİK alanlar TR'ye DEĞİL EN'e düşer.
+  return birlestir(en, hamletDE);
 }
 
 export default hamletI18n;
