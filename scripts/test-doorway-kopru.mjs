@@ -27,41 +27,57 @@ writeFileSync(join(t, 'kopru.mjs'),
   readFileSync('app/lib/batarya-kopru.js', 'utf8')
     .replace("'./core-rapor-motor'", "'./core-motor.mjs'"));
 
-const { bataryaKopru } = await import(pathToFileURL(join(t, 'kopru.mjs')));
+const mod = await import(pathToFileURL(join(t, 'kopru.mjs')));
+const { bataryaKopru, ONAYLI_KOPRU_TIPLERI } = mod;
 const C = (await import(pathToFileURL(join(t, 'core-rapor.mjs')))).coreRapor;
 
 let hata = 0;
 const ck = (ad, kosul) => { if (!kosul) hata++; console.log((kosul ? '✓' : '✗') + ' ' + ad); };
 
-// ── Geçerli doorway (ENFP) ──
+// ── Allow-list: başlangıçta YALNIZ Spark (ENFP) + Hearth (ESFJ) ──
+ck('allow-list = [ENFP, ESFJ]', JSON.stringify(ONAYLI_KOPRU_TIPLERI) === JSON.stringify(['ENFP', 'ESFJ']));
+
+// ── Onaylı doorway (ENFP · The Spark) ──
 const enfp = bataryaKopru('ENFP');
 ck('ENFP köprüsü non-null', !!enfp);
 ck('ENFP giris = kanon set girisi', enfp && enfp.giris === C.setler.ENFP.giris);
 const ilkMadde = C.setler.ENFP.maddeler.find((m) => m.tip === 'madde');
 ck('ENFP girisSorusu = ilk madde', enfp && enfp.girisSorusu === ilkMadde.metin);
 
+// ── Onaylı doorway (ESFJ · The Hearth) ──
+ck('ESFJ köprüsü non-null', !!bataryaKopru('ESFJ'));
+
 // ── Oyuncu-yüzü güvenliği (Karar 31): tip adı / 4-harf / skor / jargon dönmemeli ──
 const metin = enfp ? JSON.stringify(enfp) : '';
 ck('çıktıda 4-harf iç anahtar YOK', !/\bENFP\b/.test(metin));
 ck('çıktıda tip adı (The Spark) YOK', !/The Spark/i.test(metin));
 
-// ── Geçersiz / eksik hipotez → null (mevcut davranış) ──
+// ── Geçerli set AMA onaylı DEĞİL (INTJ) → null (mevcut davranış) ──
+ck('INTJ seti geçerli ama allow-list dışı', C.setler.INTJ && C.setler.INTJ.gecerli === true);
+ck('INTJ (onaysız) → null', bataryaKopru('INTJ') === null);
+
+// ── Geçersiz / eksik hipotez → null ──
 ck('null hipotez → null', bataryaKopru(null) === null);
 ck('kısa hipotez (3) → null', bataryaKopru('ABC') === null);
 ck("'????' → null", bataryaKopru('????') === null);
 ck('set yok (ZZZZ) → null', bataryaKopru('ZZZZ') === null);
 
-// ── 16/16 geçerli set: her biri non-null, hiçbirinde iç anahtar sızmıyor ──
-const tipler = Object.keys(C.setler).filter((k) => C.setler[k] && C.setler[k].gecerli);
-ck('en az 2 geçerli doorway set var', tipler.length >= 2);
+// ── Yalnız allow-list tipleri açılır; hiçbirinde iç anahtar sızmıyor ──
 let temiz = true;
-for (const k of tipler) {
+for (const k of ONAYLI_KOPRU_TIPLERI) {
   const r = bataryaKopru(k);
   if (!r || !r.girisSorusu) temiz = false;
   if (r && new RegExp('\\b' + k + '\\b').test(JSON.stringify(r))) temiz = false;
 }
-ck('tüm geçerli tiplerde non-null + iç anahtar sızmıyor', temiz);
+ck('tüm onaylı tiplerde non-null + iç anahtar sızmıyor', temiz);
+// Allow-list DIŞI tüm geçerli setler null dönmeli
+let disiNull = true;
+for (const k of Object.keys(C.setler)) {
+  if (ONAYLI_KOPRU_TIPLERI.includes(k)) continue;
+  if (bataryaKopru(k) !== null) disiNull = false;
+}
+ck('allow-list dışı tüm tipler → null', disiNull);
 
 console.log('');
 if (hata) { console.log('DOORWAY KÖPRÜSÜ — ' + hata + ' TEST BAŞARISIZ'); process.exit(1); }
-console.log('DOORWAY KÖPRÜSÜ — TÜM TESTLER GEÇTİ (' + (10 + 0) + ' kontrol, ' + tipler.length + ' geçerli tip)');
+console.log('DOORWAY KÖPRÜSÜ — TÜM TESTLER GEÇTİ (14 kontrol · onaylı: ' + ONAYLI_KOPRU_TIPLERI.join(', ') + ')');

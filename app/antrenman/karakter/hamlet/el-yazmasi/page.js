@@ -49,9 +49,10 @@ import BaselineKunye from '../../../../../components/BaselineKunye';
 import BoslukYuruyusu from '../../../../../components/BoslukYuruyusu';
 import KartCatali from '../../../../../components/KartCatali';
 import DoorwayGirisi from '../../../../../components/DoorwayGirisi';
-import { doorwayKopruAcik } from '../../../../../lib/flags';
+import { doorwayKopruAcik, doorwayKopruParamVar } from '../../../../../lib/flags';
 import { bataryaKopru } from '../../../../lib/batarya-kopru';
 import { typeLensSonucGetir } from '../../../../lib/batarya-kaydet';
+import { kocRolum } from '../../../../lib/koc-veri';
 
 const TON = 'var(--accent)';
 const KARAKTER = 'hamlet';
@@ -188,10 +189,17 @@ export default function ElYazmasiSayfasi() {
   // placement onayı Filiz'de). Kapalıysa null kalır → mevcut davranış.
   const [kopru, setKopru] = useState(null);
   useEffect(() => {
-    if (!doorwayKopruAcik()) return;
     let iptal = false;
     (async () => {
       try {
+        // Açma: (1) env deploy toggle / dev-preview param → doorwayKopruAcik();
+        // (2) production'da ?doorwaykopru=1 YALNIZ admin/facilitator hesapta.
+        let izin = doorwayKopruAcik();
+        if (!izin && doorwayKopruParamVar()) {
+          const rol = await kocRolum();
+          izin = !!rol;
+        }
+        if (!izin || iptal) return;
         const s = await typeLensSonucGetir();
         if (!iptal) setKopru(bataryaKopru(s?.hipotez));
       } catch (e) { /* köprü isteğe bağlı — sessiz geç */ }
