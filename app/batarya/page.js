@@ -39,7 +39,7 @@ import {
   flowASkorla, flowBSkorla, regulationSkorla, mindfulnessSkorla,
   bodySkorla, entryExitSkorla, typeLensSonucGetir, retakeDurumu,
   emotionalSonucGetir, accessSonucGetir, entryExitSonucGetir,
-  taslakKaydet, taslakGetir } from '../lib/batarya-kaydet';
+  taslakKaydet, taslakGetir, intakeKaydiGetir } from '../lib/batarya-kaydet';
 import { tipRaporlari } from '../../data/kalibrasyon/tip-raporlari';
 import { routing } from '../../data/kalibrasyon/routing';
 import CheckinV2 from '../../components/CheckinV2';
@@ -85,17 +85,25 @@ const SEED = {
   type_lens_yuz: 65100, // + madde no → A/B taraf çevirme
 };
 
-/* ─── Akış tanımı (v0.5 core path) ───────────────────────────────────────── */
+/* ─── Akış tanımı — KISA GİRİŞ (Beyti kararı, Kasım 2026) ─────────────────── */
+// ZORUNLU AKIŞ: Consent → Kısa Intake (1,4,5,8,9,13) → Type Lens (44 aynen) →
+// bitince /antrenman/karakter'e yönlendir. APS/Emotional ve M4-9 artık
+// opsiyonel ("Kendini daha iyi tanı"). Karakter erişimi hiçbirine bağlı değil
+// (Karar 21 — gate yok). Type Lens madde metinleri + puanlama KİLİTLİ (Karar 64/64a).
 const CEKIRDEK = [
   { key: 'consent', etiket: 'Consent' },
   { key: 'intake', etiket: 'Intake' },
   { key: 'type_lens', etiket: 'Module 1' },
-  { key: 'aps', etiket: 'Module 2' },
-  { key: 'emotional', etiket: 'Module 3' },
 ];
 
-// Opsiyonel modüller — hub kartları (flow: Form A bir kez, Form B tekrarlanabilir).
+// Kısa intake — zorunlu akışta sorulan maddeler (gerisi "Kendini daha iyi tanı").
+const KISA_INTAKE = [1, 4, 5, 8, 9, 13];
+
+// Opsiyonel modüller — hub kartları. APS + Emotional zorunlu akıştan çıktı
+// (Beyti kararı); diğerleri zaten opsiyoneldi (flow: Form A bir kez, Form B tekrar).
 const OPSIYONEL = [
+  { slug: 'aps', yazimKey: 'aps' },
+  { slug: 'emotional', yazimKey: 'emotional' },
   { slug: 'access', yazimKey: 'access' },
   { slug: 'flow', yazimKey: 'flow_formA' },
   { slug: 'regulation', yazimKey: 'regulation' },
@@ -170,6 +178,7 @@ function GirisGerekli() {
 
 /* ─── Ana akış ───────────────────────────────────────────────────────────── */
 function BataryaAkis({ durum, durumYenile }) {
+  const router = useRouter();
   // Kaldığı yerden devam: consent yoksa consent; sonra ilk eksik core modül; sonra hub.
   // Geliştirici modu (?dev=1) — YALNIZ test için: hub'da her modüle serbest giriş.
   // Oyuncu-yüzü akış ve kanon HİÇ değişmez (ITC-DEV-20260714).
@@ -199,20 +208,24 @@ function BataryaAkis({ durum, durumYenile }) {
 
   const coreTamamla = async () => { await durumYenile(); coreSiradaki(); };
   const hubaDon = async () => { await durumYenile(); setGorunum('hub'); };
+  // Kısa giriş bitti → karakter çalışmasına geç (Beyti kararı). Erişim hiçbir
+  // modüle bağlı değil (Karar 21). İsteyen bataryaya /batarya'dan geri döner.
+  const karaktereGit = () => router.replace('/antrenman/karakter');
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.6rem' }}>
       <IlerlemeSeridi gorunum={gorunum} durum={durum} />
       {gorunum === 'consent' && <ConsentAdimi onTamam={coreTamamla} />}
       {gorunum === 'intake' && <IntakeAdimi onTamam={coreTamamla} />}
+      {gorunum === 'intake_rest' && <IntakeAdimi kalan onTamam={hubaDon} onVazgec={() => setGorunum('hub')} />}
       {gorunum === 'type_lens' && <TypeLensAdimi onTamam={async () => { await durumYenile(); setGorunum('doorway_reveal'); }} />}
       {gorunum === 'type_lens_retake_onay' && (
         <RetakeOnayi onEvet={() => setGorunum('type_lens')} onHayir={() => setGorunum('tip_raporu')} />
       )}
-      {gorunum === 'doorway_reveal' && <DoorwayMicroReveal onDevam={coreSiradaki} onRapor={() => setGorunum('tip_raporu')} />}
+      {gorunum === 'doorway_reveal' && <DoorwayMicroReveal onDevam={karaktereGit} onRapor={() => setGorunum('tip_raporu')} />}
       {gorunum === 'aps' && <KarisikLikertAdimi slug="aps" onTamam={async () => { await durumYenile(); setGorunum('aps_reveal'); }} />}
       {gorunum === 'emotional' && <EmotionalAdimi onTamam={async () => { await durumYenile(); setGorunum('emotional_reveal'); }} />}
-      {gorunum === 'emotional_reveal' && <EmotionalMicroReveal onDevam={coreSiradaki} />}
+      {gorunum === 'emotional_reveal' && <EmotionalMicroReveal onDevam={hubaDon} />}
       {/* Retake (Karar Kaydı 10 Tem): kayıt append-only düşer, micro-reveal
           ve core-zincir YOK — doğrudan hub'a döner. İlk-kez akışı değişmez. */}
       {gorunum === 'aps_retake' && <KarisikLikertAdimi slug="aps" onTamam={hubaDon} onVazgec={() => setGorunum('hub')} />}
@@ -224,7 +237,7 @@ function BataryaAkis({ durum, durumYenile }) {
         )}
         onRetake={() => setGorunum('type_lens_retake_onay')}
       />}
-      {gorunum === 'aps_reveal' && <ApsMicroReveal onDevam={coreSiradaki} />}
+      {gorunum === 'aps_reveal' && <ApsMicroReveal onDevam={hubaDon} />}
       {gorunum === 'aps_raporu' && <ApsRaporu onGeri={() => setGorunum('hub')} />}
       {gorunum === 'core_raporu' && <CoreRaporu onGeri={() => setGorunum('hub')} />}
       {gorunum === 'access' && <AccessAdimi onTamam={async () => { await durumYenile(); setGorunum('access_reveal'); }} onVazgec={() => setGorunum('hub')} />}
@@ -266,10 +279,29 @@ function IlerlemeSeridi({ gorunum, durum }) {
 }
 
 /* ─── Consent ────────────────────────────────────────────────────────────── */
+// Araştırma onamı AYRI opt-in'dir (Beyti kararı · Kasım 2026): zorunlu batarya
+// onamından bağımsız, kapsam='arastirma' satırı olarak yazılır. İşaretlenmezse
+// satır yazılmaz → veri araştırma kapsamına GİRMEZ. Metin YER TUTUCUDUR; hukuk
+// onayı gelmeden gerçek metinle değiştirilmez (TASLAK rozeti görünür).
+//
+// NOT (kanon/hukuk uzlaşımı bekliyor): batarya.intake.consent.onayKutulari[2]
+// hâlâ "anonymized use for research" ifadesini zorunlu onamda taşıyor (FKA
+// verbatim — adminNote: hukuk incelemesi bekliyor). O metin BURADA
+// DEĞİŞTİRİLMEDİ. Araştırma kapsamının TEK yetkili sinyali kapsam='arastirma'
+// satırıdır; downstream araştırma filtresi #3'e değil bu satıra bakmalı.
+const ARASTIRMA_ONAM_TASLAK =
+  '[PLACEHOLDER — pending legal/Filiz approval] You can also choose to let your ' +
+  'anonymized answers help improve this instrument through research. This is entirely ' +
+  'optional and separate from using the app: you can take the whole assessment and take ' +
+  'part in none of it. You can withdraw from research at any time, and withdrawal removes ' +
+  'your data from any future research use. The final wording of this notice — including the ' +
+  'data controller, retention period, and how to withdraw — is still being finalized.';
+
 function ConsentAdimi({ onTamam }) {
   const c = batarya.intake.consent;
   const [kutular, setKutular] = useState({});
   const [imza, setImza] = useState('');
+  const [arastirma, setArastirma] = useState(false);
   const [hata, setHata] = useState('');
   const [gonderiliyor, setGonderiliyor] = useState(false);
 
@@ -282,6 +314,16 @@ function ConsentAdimi({ onTamam }) {
       const kutuDurumlari = {};
       c.onayKutulari.forEach((metin, i) => { kutuDurumlari[metin] = !!kutular[i]; });
       await bataryaOnamKaydet({ kutuDurumlari, imzaAd: imza.trim() });
+      // Araştırma: yalnız işaretliyse AYRI kapsam satırı. İşaretsizse hiç yazma
+      // (yokluk = araştırma dışı). Başarısızlığı akışı durdurmasın — core onam yazıldı.
+      if (arastirma) {
+        try {
+          await bataryaOnamKaydet({
+            kutuDurumlari: { [ARASTIRMA_ONAM_TASLAK]: true },
+            imzaAd: imza.trim(), kapsam: 'arastirma',
+          });
+        } catch (e2) { /* core onam yazıldı; araştırma opt-in'i sessiz geç */ }
+      }
       await onTamam();
     } catch (e) { setHata('Could not save. Please try again.'); setGonderiliyor(false); }
   };
@@ -311,6 +353,28 @@ function ConsentAdimi({ onTamam }) {
           </span>
         </div>
       </div>
+      {/* Araştırma — AYRI opsiyonel opt-in; zorunlu değil. Metin TASLAK. */}
+      <div style={{ ...kutuStil, display: 'flex', flexDirection: 'column', gap: '0.6rem', borderStyle: 'dashed' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <span style={{ ...eyebrowStil, color: 'var(--ink-muted)' }}>Optional · research</span>
+          <span style={{
+            fontFamily: 'var(--font-body), sans-serif', fontWeight: 400, fontSize: '0.55rem',
+            letterSpacing: '0.18em', textTransform: 'uppercase', padding: '0.2rem 0.5rem',
+            border: `1px solid ${TON}`, color: TON,
+          }}>
+            Draft — pending approval
+          </span>
+        </div>
+        <p style={{ ...altYaziStil, fontSize: '0.8rem' }}>{ARASTIRMA_ONAM_TASLAK}</p>
+        <label style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', cursor: 'pointer' }}>
+          <input type="checkbox" checked={arastirma}
+            onChange={(e) => setArastirma(e.target.checked)}
+            style={{ marginTop: '0.25rem', accentColor: TON }} />
+          <span style={{ ...govdeStil, fontSize: '0.85rem' }}>
+            Yes, I’d also like my anonymized answers to help research (optional — you can continue without this).
+          </span>
+        </label>
+      </div>
       <IleriButon onClick={gonder} disabled={gonderiliyor} etiket={gonderiliyor ? 'Saving…' : 'I consent — begin'} />
       {hata && <HataYazi metin={hata} />}
     </BolumKabuk>
@@ -318,26 +382,43 @@ function ConsentAdimi({ onTamam }) {
 }
 
 /* ─── Intake (Section A) ─────────────────────────────────────────────────── */
-function IntakeAdimi({ onTamam }) {
+// İki mod (Beyti kararı · kısa giriş):
+//   - Zorunlu (kalan=false): yalnız KISA_INTAKE maddeleri sorulur.
+//   - Opsiyonel (kalan=true): "Kendini daha iyi tanı" — geri kalan maddeler.
+//     Tamamlanmış kısa intake kaydından PREFILL edilir ve BİRLEŞİK yazılır
+//     (tek 'intake' kaydı güncel kalır; item 8 → APS deneyim bandı korunur).
+function IntakeAdimi({ onTamam, onVazgec, kalan = false }) {
   const a = batarya.intake.sectionA;
-  const gruplar = a.gruplar;                     // doğal setler (4-7 soru)
+  // Maddeleri moda göre süz; boş kalan grupları at.
+  const gruplar = useMemo(() => (
+    a.gruplar
+      .map((g) => ({ ...g, sorular: g.sorular.filter((s) => (kalan ? !KISA_INTAKE.includes(s.no) : KISA_INTAKE.includes(s.no))) }))
+      .filter((g) => g.sorular.length)
+  ), [a.gruplar, kalan]);
+
   const [yanitlar, setYanitlar] = useState({});
   const [setIdx, setSetIdx] = useState(0);
   const [yukleniyor, setYukleniyor] = useState(true);
   const [hata, setHata] = useState('');
   const [gonderiliyor, setGonderiliyor] = useState(false);
 
-  // Kısmi kayıt: yarım bırakılmışsa kaldığı setten devam (ITC-TASLAK-20260714).
+  // Kısmi kayıt + (kalan modunda) mevcut intake kaydından prefill (ITC-TASLAK-20260714).
   useEffect(() => {
     (async () => {
+      let baslangic = {};
+      if (kalan) {
+        const mevcut = await intakeKaydiGetir();          // tüm güncel intake yanıtları
+        if (mevcut) baslangic = { ...mevcut };
+      }
       const t = await taslakGetir('intake');
       if (t) {
-        setYanitlar(t.yanitlar || {});
+        baslangic = { ...baslangic, ...(t.yanitlar || {}) };
         setSetIdx(Math.min(t.setIndex || 0, gruplar.length - 1));
       }
+      setYanitlar(baslangic);
       setYukleniyor(false);
     })();
-  }, [gruplar.length]);
+  }, [gruplar.length, kalan]);
 
   const yaz = (no, deger) => setYanitlar((p) => ({ ...p, [no]: deger }));
 
@@ -363,9 +444,10 @@ function IntakeAdimi({ onTamam }) {
   if (yukleniyor) return <p style={altYaziStil}>Loading…</p>;
 
   const grup = gruplar[setIdx];
+  const tekSayfa = gruplar.length === 1;
   return (
     <BolumKabuk baslik={a.baslik} giris={setIdx === 0 ? a.giris : undefined}>
-      <p style={altYaziStil}>{setIdx + 1} / {gruplar.length}</p>
+      {!tekSayfa && <p style={altYaziStil}>{setIdx + 1} / {gruplar.length}</p>}
       <div key={grup.baslik} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <h3 style={araBaslikStil}>{grup.baslik}</h3>
         {grup.not && <p style={{ ...altYaziStil, fontStyle: 'italic' }}>{grup.not}</p>}
@@ -376,6 +458,9 @@ function IntakeAdimi({ onTamam }) {
       <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
         {setIdx > 0 && (
           <button onClick={geri} style={{ ...ikincilButonStil, alignSelf: 'flex-start' }}>← Back</button>
+        )}
+        {kalan && setIdx === 0 && onVazgec && (
+          <button onClick={onVazgec} style={ikincilButonStil}>← Not now</button>
         )}
         <IleriButon onClick={ileri} disabled={gonderiliyor}
           etiket={gonderiliyor ? 'Saving…' : sonSet ? 'Save & continue' : 'Continue'} />
@@ -1408,8 +1493,10 @@ function DevSatiri({ onSec }) {
 }
 
 function OpsiyonelHub({ durum, onSec, devMod }) {
+  // ad/açıklama hem corePath (aps/emotional) hem optional (M4-9) haritasından.
+  const TANIMLAR = [...batarya.moduleMap.corePath, ...batarya.moduleMap.optional];
   const kartlar = OPSIYONEL.map((o) => {
-    const tanim = batarya.moduleMap.optional.find((x) => x.slug === o.slug);
+    const tanim = TANIMLAR.find((x) => x.slug === o.slug);
     const modul = modulBul(o.slug);
     return {
       ...o,
@@ -1422,11 +1509,15 @@ function OpsiyonelHub({ durum, onSec, devMod }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
       <div style={{ ...kutuStil, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-        <h2 style={{ ...araBaslikStil, fontSize: '1.3rem', margin: 0 }}>Thank you — the core battery is complete.</h2>
+        <h2 style={{ ...araBaslikStil, fontSize: '1.3rem', margin: 0 }}>Get to know yourself better</h2>
         <p style={govdeStil}>
-          Your profile is recorded. The modules below are optional — take any of them whenever
-          you like, in any order. Each one deepens a different part of the map.
+          Your short intake and doorway are recorded — character work is open to you already.
+          Everything below is optional, in any order, whenever you like. None of it gates your
+          access to the characters; each one simply deepens a different part of the map.
         </p>
+        <button onClick={() => onSec('intake_rest')} style={{ ...ikincilButonStil, alignSelf: 'flex-start' }}>
+          Finish your background (optional) →
+        </button>
         {durum.moduller.has('type_lens') && (
           <button onClick={() => onSec('tip_raporu')} style={{ ...ikincilButonStil, alignSelf: 'flex-start', borderColor: TON, color: TON }}>
             Read your Doorway report →

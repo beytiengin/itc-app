@@ -383,6 +383,21 @@ export async function entryExitSonucGetir() {
 }
 
 // Intake tek yanıt — pack §6 {experience_band} = Q8 yanıtı (verbatim metin).
+// Güncel (en son) intake kaydının TÜM yanıtları — kısa intake sonrası "kalan"
+// akışının prefill'i için (birleşik yazım: tek 'intake' kaydı güncel kalır).
+export async function intakeKaydiGetir() {
+  const kullanici_id = await uid();
+  if (!kullanici_id) return null;
+  const { data } = await supabase
+    .from('batarya_sonuclari')
+    .select('yanitlar')
+    .eq('kullanici_id', kullanici_id)
+    .eq('modul', 'intake')
+    .order('created_at', { ascending: false })
+    .limit(1);
+  return data?.[0]?.yanitlar ?? null;
+}
+
 export async function intakeYanitiGetir(no) {
   const kullanici_id = await uid();
   if (!kullanici_id) return null;
