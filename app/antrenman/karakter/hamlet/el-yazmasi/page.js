@@ -399,7 +399,7 @@ export default function ElYazmasiSayfasi() {
                 </div>
               ) : (
                 <Fragment key={`${d.tip}-${d.veri.no}`}>
-                  {d.tip === 'bosluk' && d.veri.no === ilkBoslukNo && <DoorwayGirisi kopru={kopru} />}
+                  {d.tip === 'bosluk' && d.veri.no === ilkBoslukNo && <DoorwayGirisi kopru={kopru} etiket={t.doorwayGiris} />}
                 <DugumGrubu
                   domId={`${d.tip}-${d.veri.no}`}
                   dugum={d}

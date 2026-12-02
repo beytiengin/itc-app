@@ -40,6 +40,8 @@ import {
   bodySkorla, entryExitSkorla, typeLensSonucGetir, retakeDurumu,
   emotionalSonucGetir, accessSonucGetir, entryExitSonucGetir,
   taslakKaydet, taslakGetir, intakeKaydiGetir } from '../lib/batarya-kaydet';
+import { useDil, ceviri } from '../lib/dil';
+import bataryaI18n from '../../data/batarya-i18n';
 import { tipRaporlari } from '../../data/kalibrasyon/tip-raporlari';
 import { routing } from '../../data/kalibrasyon/routing';
 import CheckinV2 from '../../components/CheckinV2';
@@ -114,6 +116,8 @@ const OPSIYONEL = [
 
 export default function BataryaSayfasi() {
   const router = useRouter();
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil); // oyuncu-yüzü chrome (boş tr/de → en)
   const [flagOk, setFlagOk] = useState(null);
   const [oturumOk, setOturumOk] = useState(null);
   const [durum, setDurum] = useState(null);
@@ -147,16 +151,16 @@ export default function BataryaSayfasi() {
             {batarya.meta.motto}
           </p>
           <p style={{ ...altYaziStil, fontSize: '0.8rem' }}>
-            This assessment is currently available in English.
+            {bc.header.availableNote}
           </p>
         </header>
 
         {oturumOk === null ? (
-          <p style={altYaziStil}>Loading…</p>
+          <p style={altYaziStil}>{bc.loading}</p>
         ) : !oturumOk ? (
-          <GirisGerekli />
+          <GirisGerekli bc={bc} />
         ) : !durum ? (
-          <p style={altYaziStil}>Loading…</p>
+          <p style={altYaziStil}>{bc.loading}</p>
         ) : (
           <BataryaAkis durum={durum} durumYenile={async () => setDurum(await bataryaDurumGetir())} />
         )}
@@ -165,13 +169,11 @@ export default function BataryaSayfasi() {
   );
 }
 
-function GirisGerekli() {
+function GirisGerekli({ bc }) {
   return (
     <div style={kutuStil}>
-      <p style={govdeStil}>
-        Please sign in to take the assessment — your answers are stored securely in your own account.
-      </p>
-      <a href="/giris" style={{ ...ctaStil, textDecoration: 'none', display: 'inline-block' }}>Sign in →</a>
+      <p style={govdeStil}>{bc.auth.girisGerekli}</p>
+      <a href="/giris" style={{ ...ctaStil, textDecoration: 'none', display: 'inline-block' }}>{bc.auth.girisButon}</a>
     </div>
   );
 }
@@ -299,6 +301,8 @@ const ARASTIRMA_ONAM_TASLAK =
 
 function ConsentAdimi({ onTamam }) {
   const c = batarya.intake.consent;
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   const [kutular, setKutular] = useState({});
   const [imza, setImza] = useState('');
   const [arastirma, setArastirma] = useState(false);
@@ -356,26 +360,27 @@ function ConsentAdimi({ onTamam }) {
       {/* Araştırma — AYRI opsiyonel opt-in; zorunlu değil. Metin TASLAK. */}
       <div style={{ ...kutuStil, display: 'flex', flexDirection: 'column', gap: '0.6rem', borderStyle: 'dashed' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <span style={{ ...eyebrowStil, color: 'var(--ink-muted)' }}>Optional · research</span>
+          <span style={{ ...eyebrowStil, color: 'var(--ink-muted)' }}>{bc.research.eyebrow}</span>
           <span style={{
             fontFamily: 'var(--font-body), sans-serif', fontWeight: 400, fontSize: '0.55rem',
             letterSpacing: '0.18em', textTransform: 'uppercase', padding: '0.2rem 0.5rem',
             border: `1px solid ${TON}`, color: TON,
           }}>
-            Draft — pending approval
+            {bc.research.taslakRozet}
           </span>
         </div>
+        {/* Metin: yasal placeholder (dile bağlı değil — onay gelene dek sabit). */}
         <p style={{ ...altYaziStil, fontSize: '0.8rem' }}>{ARASTIRMA_ONAM_TASLAK}</p>
         <label style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', cursor: 'pointer' }}>
           <input type="checkbox" checked={arastirma}
             onChange={(e) => setArastirma(e.target.checked)}
             style={{ marginTop: '0.25rem', accentColor: TON }} />
           <span style={{ ...govdeStil, fontSize: '0.85rem' }}>
-            Yes, I’d also like my anonymized answers to help research (optional — you can continue without this).
+            {bc.research.kutuEtiket}
           </span>
         </label>
       </div>
-      <IleriButon onClick={gonder} disabled={gonderiliyor} etiket={gonderiliyor ? 'Saving…' : 'I consent — begin'} />
+      <IleriButon onClick={gonder} disabled={gonderiliyor} etiket={gonderiliyor ? bc.consent.kaydet : bc.consent.basla} />
       {hata && <HataYazi metin={hata} />}
     </BolumKabuk>
   );
@@ -1493,6 +1498,8 @@ function DevSatiri({ onSec }) {
 }
 
 function OpsiyonelHub({ durum, onSec, devMod }) {
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   // ad/açıklama hem corePath (aps/emotional) hem optional (M4-9) haritasından.
   const TANIMLAR = [...batarya.moduleMap.corePath, ...batarya.moduleMap.optional];
   const kartlar = OPSIYONEL.map((o) => {
@@ -1509,14 +1516,10 @@ function OpsiyonelHub({ durum, onSec, devMod }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
       <div style={{ ...kutuStil, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-        <h2 style={{ ...araBaslikStil, fontSize: '1.3rem', margin: 0 }}>Get to know yourself better</h2>
-        <p style={govdeStil}>
-          Your short intake and doorway are recorded — character work is open to you already.
-          Everything below is optional, in any order, whenever you like. None of it gates your
-          access to the characters; each one simply deepens a different part of the map.
-        </p>
+        <h2 style={{ ...araBaslikStil, fontSize: '1.3rem', margin: 0 }}>{bc.hub.baslik}</h2>
+        <p style={govdeStil}>{bc.hub.aciklama}</p>
         <button onClick={() => onSec('intake_rest')} style={{ ...ikincilButonStil, alignSelf: 'flex-start' }}>
-          Finish your background (optional) →
+          {bc.hub.kalanIntake}
         </button>
         {durum.moduller.has('type_lens') && (
           <button onClick={() => onSec('tip_raporu')} style={{ ...ikincilButonStil, alignSelf: 'flex-start', borderColor: TON, color: TON }}>

@@ -8,7 +8,7 @@
 // kapalıysa / doorway yoksa tüketici bunu HİÇ render etmemeli (null köprü).
 //
 // Pedagojik: bir kapı, bir etiket değil — "metot görünmez, oyuncu görünür".
-export default function DoorwayGirisi({ kopru }) {
+export default function DoorwayGirisi({ kopru, etiket }) {
   if (!kopru || !kopru.girisSorusu) return null;
   return (
     <div style={{
@@ -21,7 +21,7 @@ export default function DoorwayGirisi({ kopru }) {
         fontFamily: 'var(--font-body), sans-serif', fontWeight: 400, fontSize: '0.6rem',
         letterSpacing: '0.3em', textTransform: 'uppercase', color: 'var(--ink-muted)',
       }}>
-        Bir giriş
+        {etiket || 'A way in'}
       </span>
       {kopru.giris && (
         <p style={{

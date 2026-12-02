@@ -41,7 +41,7 @@ const KATMAN = {
 // yazılır. Array'ler index hizalı birleştirilir — şablon TR ile aynı sıra/
 // uzunlukta olmalı (aksi halde fazla index'ler dikkate alınmaz, eksikler TR'de
 // kalır; her durumda merge bozulmaz).
-function birlestir(taban, katman) {
+export function birlestir(taban, katman) {
   if (katman == null) return taban;
   if (Array.isArray(taban)) {
     if (!Array.isArray(katman)) return taban;
