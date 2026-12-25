@@ -77,9 +77,12 @@ export function ceviri(sozluk, dil) {
 }
 
 function _ceviriHesapla(sozluk, d) {
-  const tr = sozluk.tr || {};
-  if (d === 'tr') return tr;
-  const trEn = sozluk.en ? derinBirlestir(tr, sozluk.en) : tr;   // en > tr
-  if (d === 'en') return trEn;
-  return sozluk.de ? derinBirlestir(trEn, sozluk.de) : trEn;      // de > en > tr
+  const tr = sozluk.tr, en = sozluk.en, de = sozluk.de;
+  // Her hedef, TAM bir tabanın üstüne bindirilir; hedefte eksik (undefined)
+  // anahtar bir üst kaynağa düşer. Böylece taban BLOĞU boş/kısmi olsa bile
+  // (ör. batarya i18n: tr={}, en=kaynak) sonuç dolu kalır — boş blok ARTIK
+  // kilitlenmeye yol açmaz (eski 'tr -> sozluk.tr' ham dönüşü kaldırıldı).
+  if (d === 'de') return derinBirlestir(derinBirlestir(tr, en), de); // de > en > tr
+  if (d === 'en') return derinBirlestir(tr, en);                     // en > tr
+  return derinBirlestir(en, tr);                                     // tr > en (tr tamsa saf tr)
 }
