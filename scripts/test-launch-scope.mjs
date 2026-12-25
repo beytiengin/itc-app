@@ -1,12 +1,15 @@
 // LAUNCH SCOPE testi — Ek v0.4 A.11: M4-9 aktör render gate off, core-path korundu
 import { readFileSync } from 'node:fs';
 const page = readFileSync('app/batarya/page.js', 'utf8');
+// Chrome TR (Beyti A): LaunchScopeTesekkur metni batarya-i18n.js'e tasindi
+// (EN verbatim KORUNDU; yalniz konum degisti). Verbatim dogrulama orada.
+const i18n = readFileSync('data/batarya-i18n.js', 'utf8');
 let h=0; const dz=(a,g,b)=>{const ok=g===b;if(!ok)h++;console.log((ok?'✓':'✗')+' '+a+(ok?'':` ${JSON.stringify(g)} ≠ ${JSON.stringify(b)}`));};
 
-// LaunchScopeTesekkur bileşeni var + verbatim metin
+// LaunchScopeTesekkur bileşeni var + verbatim metin (i18n EN kaynaginda)
 dz('LaunchScopeTesekkur tanımlı', page.includes('function LaunchScopeTesekkur'), true);
-dz('teşekkür metni verbatim (safely kept)', page.includes('your answers are in and safely kept'), true);
-dz('teşekkür metni verbatim (end of 2026)', page.includes('it reaches you by the end of 2026'), true);
+dz('teşekkür metni verbatim (safely kept)', i18n.includes('your answers are in and safely kept'), true);
+dz('teşekkür metni verbatim (end of 2026)', i18n.includes('it reaches you by the end of 2026'), true);
 
 // M4-9 reveal'ler LaunchScopeTesekkur'a yönlendi (gate off)
 const m49 = ['access_reveal','flow_reveal','regulation_reveal','mindfulness_reveal','body_reveal','entry_exit_reveal'];

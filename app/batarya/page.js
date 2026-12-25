@@ -260,6 +260,8 @@ function BataryaAkis({ durum, durumYenile }) {
 }
 
 function IlerlemeSeridi({ gorunum, durum }) {
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
       {CEKIRDEK.map((a) => {
@@ -272,7 +274,7 @@ function IlerlemeSeridi({ gorunum, durum }) {
             border: `1px solid ${aktif ? TON : 'var(--rule)'}`,
             color: bitti ? 'var(--onay-soft)' : aktif ? TON : 'var(--ink-muted)',
           }}>
-            {bitti ? '✓ ' : ''}{a.etiket}
+            {bitti ? '✓ ' : ''}{bc.ilerleme[a.key] ?? a.etiket}
           </span>
         );
       })}
@@ -312,7 +314,7 @@ function ConsentAdimi({ onTamam }) {
   const hepsi = c.onayKutulari.every((_, i) => kutular[i]) && imza.trim().length > 0;
 
   const gonder = async () => {
-    if (!hepsi) { setHata('Please confirm all statements and add your name to continue.'); return; }
+    if (!hepsi) { setHata(bc.consent.eksik); return; }
     setGonderiliyor(true); setHata('');
     try {
       const kutuDurumlari = {};
@@ -329,7 +331,7 @@ function ConsentAdimi({ onTamam }) {
         } catch (e2) { /* core onam yazıldı; araştırma opt-in'i sessiz geç */ }
       }
       await onTamam();
-    } catch (e) { setHata('Could not save. Please try again.'); setGonderiliyor(false); }
+    } catch (e) { setHata(bc.genel.kaydedilemedi); setGonderiliyor(false); }
   };
 
   return (
@@ -353,7 +355,7 @@ function ConsentAdimi({ onTamam }) {
           <span style={{ ...eyebrowStil, color: 'var(--ink-muted)' }}>{c.imzaAlanlari[0]}</span>
           <input value={imza} onChange={(e) => setImza(e.target.value)} style={girdiStil} />
           <span style={{ ...altYaziStil, fontSize: '0.72rem' }}>
-            {c.imzaAlanlari[1]} recorded automatically on submission.
+            {c.imzaAlanlari[1]} {bc.consent.imzaOtomatik}
           </span>
         </div>
       </div>
@@ -394,6 +396,8 @@ function ConsentAdimi({ onTamam }) {
 //     (tek 'intake' kaydı güncel kalır; item 8 → APS deneyim bandı korunur).
 function IntakeAdimi({ onTamam, onVazgec, kalan = false }) {
   const a = batarya.intake.sectionA;
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   // Maddeleri moda göre süz; boş kalan grupları at.
   const gruplar = useMemo(() => (
     a.gruplar
@@ -436,7 +440,7 @@ function IntakeAdimi({ onTamam, onVazgec, kalan = false }) {
       try {
         await bataryaSonucKaydet('intake', yanitlar, null);  // taslağı kendisi siler
         await onTamam();
-      } catch (e) { setHata('Could not save. Please try again.'); setGonderiliyor(false); }
+      } catch (e) { setHata(bc.genel.kaydedilemedi); setGonderiliyor(false); }
       return;
     }
     const yeni = setIdx + 1;
@@ -446,7 +450,7 @@ function IntakeAdimi({ onTamam, onVazgec, kalan = false }) {
 
   const geri = () => { setHata(''); setSetIdx((i) => Math.max(0, i - 1)); };
 
-  if (yukleniyor) return <p style={altYaziStil}>Loading…</p>;
+  if (yukleniyor) return <p style={altYaziStil}>{bc.loading}</p>;
 
   const grup = gruplar[setIdx];
   const tekSayfa = gruplar.length === 1;
@@ -462,13 +466,13 @@ function IntakeAdimi({ onTamam, onVazgec, kalan = false }) {
       </div>
       <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
         {setIdx > 0 && (
-          <button onClick={geri} style={{ ...ikincilButonStil, alignSelf: 'flex-start' }}>← Back</button>
+          <button onClick={geri} style={{ ...ikincilButonStil, alignSelf: 'flex-start' }}>{bc.genel.geri}</button>
         )}
         {kalan && setIdx === 0 && onVazgec && (
-          <button onClick={onVazgec} style={ikincilButonStil}>← Not now</button>
+          <button onClick={onVazgec} style={ikincilButonStil}>{bc.intake.simdiDegil}</button>
         )}
         <IleriButon onClick={ileri} disabled={gonderiliyor}
-          etiket={gonderiliyor ? 'Saving…' : sonSet ? 'Save & continue' : 'Continue'} />
+          etiket={gonderiliyor ? bc.genel.kaydediliyor : sonSet ? bc.genel.kaydetVeDevam : bc.genel.devam} />
       </div>
       {hata && <HataYazi metin={hata} />}
     </BolumKabuk>
@@ -489,6 +493,8 @@ function DetayGirdisi({ deger, onYaz, ipucu }) {
 }
 
 function IntakeSoru({ soru, deger, onYaz }) {
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   const etiket = (
     <span style={{ ...govdeStil, fontWeight: 400 }}>{soru.metin} {soru.not && <em style={{ color: 'var(--ink-muted)' }}>{soru.not}</em>}</span>
   );
@@ -511,7 +517,7 @@ function IntakeSoru({ soru, deger, onYaz }) {
                   <span style={{ ...govdeStil, fontSize: '0.85rem' }}>{etiketTemiz(s)}</span>
                 </label>
                 {d && secili === s && (
-                  <DetayGirdisi deger={detay} ipucu="Type here…"
+                  <DetayGirdisi deger={detay} ipucu={bc.intake.buraya}
                     onYaz={(v) => onYaz({ sec: s, detay: v })} />
                 )}
               </div>
@@ -548,7 +554,7 @@ function IntakeSoru({ soru, deger, onYaz }) {
                   <span style={{ ...govdeStil, fontSize: '0.85rem' }}>{etiketTemiz(s)}</span>
                 </label>
                 {d && secili.includes(s) && (
-                  <DetayGirdisi deger={detaylar[s]} ipucu="Type here…" onYaz={(v) => detayYaz(s, v)} />
+                  <DetayGirdisi deger={detaylar[s]} ipucu={bc.intake.buraya} onYaz={(v) => detayYaz(s, v)} />
                 )}
               </div>
             );
@@ -558,7 +564,7 @@ function IntakeSoru({ soru, deger, onYaz }) {
     );
   }
   if (soru.tip === 'acikUclu' || soru.tip === 'tablo') {
-    const yerTutucu = soru.tip === 'tablo' ? `One per line — ${soru.sutunlar.join(' · ')}` : 'Your answer (up to 500 words)…';
+    const yerTutucu = soru.tip === 'tablo' ? `${soru.sutunlar.join(' · ')}` : bc.intake.acikUclu;
     return (
       <div style={soruKutuStil}>
         {etiket}
@@ -573,7 +579,7 @@ function IntakeSoru({ soru, deger, onYaz }) {
       <div style={soruKutuStil}>
         {etiket}
         <select value={deger || ''} onChange={(e) => onYaz(e.target.value)} style={girdiStil}>
-          <option value="">— select —</option>
+          <option value="">{bc.intake.sec}</option>
           {soru.secenekler.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
       </div>
@@ -595,6 +601,8 @@ function IntakeSoru({ soru, deger, onYaz }) {
 // oyuncuya gösterilmez (Karar 31 — sonuç "hipotez", sınıflandırma değil).
 function TypeLensAdimi({ onTamam }) {
   const tl = modulBul('type_lens');
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   // Karışık sıra + yüz çevirme KORUNUR — deterministik (SEED), sayfalama etkilemez.
   const maddeler = useMemo(() => {
     const hepsi = tl.eksenler.flatMap((e) => e.maddeler);
@@ -647,12 +655,12 @@ function TypeLensAdimi({ onTamam }) {
     setHata('');
     if (!sayfaTam) return;
     if (sonSet) {
-      if (!hepsiTam) { setHata('Some items are still unanswered — please go back and complete them.'); return; }
+      if (!hepsiTam) { setHata(bc.intake.eksikMaddeler); return; }
       setGonderiliyor(true);
       try {
         await bataryaSonucKaydet('type_lens', yanitlar, typeLensSkorla(yanitlar));
         await onTamam();
-      } catch (e) { setHata('Could not save. Please try again.'); setGonderiliyor(false); }
+      } catch (e) { setHata(bc.genel.kaydedilemedi); setGonderiliyor(false); }
       return;
     }
     const yeni = setIdx + 1;
@@ -662,7 +670,7 @@ function TypeLensAdimi({ onTamam }) {
 
   const geri = () => { setHata(''); setSetIdx((k) => Math.max(0, k - 1)); };
 
-  if (yukleniyor) return <p style={altYaziStil}>Loading…</p>;
+  if (yukleniyor) return <p style={altYaziStil}>{bc.loading}</p>;
 
   const basi = setIdx * SET;
 
@@ -684,13 +692,13 @@ function TypeLensAdimi({ onTamam }) {
       <CevapSayaci cevaplanan={cevaplanan} toplam={maddeler.length} />
       {!sayfaTam && (
         <p style={altYaziStil}>
-          Every item needs a choice — the doorway can't be read from a partial answer.
+          {bc.typeLens.kismiUyari}
         </p>
       )}
       <div style={{ display: 'flex', gap: '0.7rem', flexWrap: 'wrap', alignItems: 'center' }}>
-        {setIdx > 0 && <button onClick={geri} style={ikincilButonStil}>← Back</button>}
+        {setIdx > 0 && <button onClick={geri} style={ikincilButonStil}>{bc.genel.geri}</button>}
         <IleriButon onClick={ileri} disabled={gonderiliyor || !sayfaTam}
-          etiket={gonderiliyor ? 'Saving…' : sonSet ? 'Save & continue' : 'Continue'} />
+          etiket={gonderiliyor ? bc.genel.kaydediliyor : sonSet ? bc.genel.kaydetVeDevam : bc.genel.devam} />
       </div>
       {hata && <HataYazi metin={hata} />}
     </BolumKabuk>
@@ -780,6 +788,8 @@ const LIKERT_MODULLER = {
 };
 
 function KarisikLikertAdimi({ slug, onTamam, onVazgec }) {
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   const modul = modulBul(slug);
   const tanim = LIKERT_MODULLER[slug];
   // Karışık sıra KORUNUR (karistir + SEED) — sadece sayfalara bölünür.
@@ -825,7 +835,7 @@ function KarisikLikertAdimi({ slug, onTamam, onVazgec }) {
       try {
         await bataryaSonucKaydet(tanim.yazimKey, yanitlar, tanim.skorla(yanitlar));
         await onTamam();
-      } catch (e) { setHata('Could not save. Please try again.'); setGonderiliyor(false); }
+      } catch (e) { setHata(bc.genel.kaydedilemedi); setGonderiliyor(false); }
       return;
     }
     const yeni = setIdx + 1;
@@ -835,7 +845,7 @@ function KarisikLikertAdimi({ slug, onTamam, onVazgec }) {
 
   const geri = () => { setHata(''); setSetIdx((k) => Math.max(0, k - 1)); };
 
-  if (yukleniyor) return <p style={altYaziStil}>Loading…</p>;
+  if (yukleniyor) return <p style={altYaziStil}>{bc.loading}</p>;
 
   const set = setler[setIdx];
   const basi = setIdx * SET;   // global numara — "7, 8, 9…" diye devam eder
@@ -852,10 +862,10 @@ function KarisikLikertAdimi({ slug, onTamam, onVazgec }) {
       </div>
       <CevapSayaci cevaplanan={Object.keys(yanitlar).length} toplam={maddeler.length} />
       <div style={{ display: 'flex', gap: '0.7rem', flexWrap: 'wrap', alignItems: 'center' }}>
-        {setIdx > 0 && <button onClick={geri} style={ikincilButonStil}>← Back</button>}
+        {setIdx > 0 && <button onClick={geri} style={ikincilButonStil}>{bc.genel.geri}</button>}
         <IleriButon onClick={ileri} disabled={gonderiliyor}
-          etiket={gonderiliyor ? 'Saving…' : sonSet ? 'Save & continue' : 'Continue'} />
-        {setIdx === 0 && onVazgec && <button onClick={onVazgec} style={ikincilButonStil}>Back</button>}
+          etiket={gonderiliyor ? bc.genel.kaydediliyor : sonSet ? bc.genel.kaydetVeDevam : bc.genel.devam} />
+        {setIdx === 0 && onVazgec && <button onClick={onVazgec} style={ikincilButonStil}>{bc.genel.geriDuz}</button>}
       </div>
       {hata && <HataYazi metin={hata} />}
     </BolumKabuk>
@@ -878,22 +888,22 @@ function KarisikLikertAdimi({ slug, onTamam, onVazgec }) {
    "Bir kez alınır" hissini taşıyan yer burası: kimse kazara basmaz, ama
    sıkışan çıkar. Sayaç/rozet YOK (gamification kanonen reddedilmiştir).     */
 function RetakeOnayi({ onEvet, onHayir }) {
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   return (
     <div style={{ ...kutuStil, alignItems: 'flex-start' }}>
       <h2 style={{ fontFamily: 'var(--font-display), serif', fontStyle: 'italic', fontWeight: 300, fontSize: '1.35rem', margin: 0, color: 'var(--ink)' }}>
-        Start the doorway again?
+        {bc.retakeOnay.baslik}
       </h2>
       <p style={{ ...govdeStil }}>
-        Retaking replaces the doorway you read from now on. Your earlier answers stay in the
-        record — nothing is erased. This isn't meant to be done often: a doorway shifts with
-        time and work, not with mood.
+        {bc.retakeOnay.prose}
       </p>
       <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
         <button onClick={onEvet} style={{ ...ikincilButonStil, borderColor: TON, color: TON }}>
-          Yes, start again ↺
+          {bc.retakeOnay.evet}
         </button>
         <button onClick={onHayir} style={ikincilButonStil}>
-          No, keep what I have
+          {bc.retakeOnay.hayir}
         </button>
       </div>
     </div>
@@ -901,21 +911,22 @@ function RetakeOnayi({ onEvet, onHayir }) {
 }
 
 function DoorwayMicroReveal({ onDevam, onRapor }) {
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   return (
     <div style={{ ...kutuStil, alignItems: 'flex-start' }}>
       <p style={{ fontFamily: 'var(--font-display), serif', fontStyle: 'italic', fontSize: '1.02rem', color: 'var(--ink)', lineHeight: 1.5 }}>
-        That part is done — your answers are in and safely kept. What comes back to you here is
-        a doorway, not a label: a first hypothesis about how you enter a role. Hold it lightly.
+        {bc.doorway.prose1}
       </p>
       <p style={altYaziStil}>
-        You can read it now, or carry on and come back to it whenever you like — it stays available.
+        {bc.doorway.prose2}
       </p>
       <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
         <button onClick={onRapor} style={{ ...ikincilButonStil, borderColor: TON, color: TON }}>
-          Read your Doorway report →
+          {bc.doorway.raporButon}
         </button>
         <button onClick={onDevam} style={ikincilButonStil}>
-          Continue →
+          {bc.genel.devamOk}
         </button>
       </div>
     </div>
@@ -923,29 +934,33 @@ function DoorwayMicroReveal({ onDevam, onRapor }) {
 }
 
 function LaunchScopeTesekkur({ onDevam }) {
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   return (
     <div style={{ ...kutuStil, alignItems: 'flex-start' }}>
       <p style={{ fontFamily: 'var(--font-display), serif', fontStyle: 'italic', fontSize: '1.02rem', color: 'var(--ink)', lineHeight: 1.5 }}>
-        Thank you for your time — your answers are in and safely kept. The full report for this part is being built with care; it reaches you by the end of 2026.
+        {bc.launch.tesekkur}
       </p>
       <button onClick={onDevam} style={{ ...ikincilButonStil, borderColor: TON, color: TON }}>
-        Continue →
+        {bc.genel.devamOk}
       </button>
     </div>
   );
 }
 
 function ModulMicroReveal({ revealKey, etiket, onDevam }) {
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   const mr = routing.microReveals[revealKey];
   if (!mr) { onDevam(); return null; }
   return (
     <div style={{ ...kutuStil, alignItems: 'flex-start' }}>
-      <span style={eyebrowStil}>{etiket} · complete</span>
+      <span style={eyebrowStil}>{etiket} · {bc.reveal.tamamlandi}</span>
       <p style={{ fontFamily: 'var(--font-display), serif', fontStyle: 'italic', fontSize: '1.02rem', color: 'var(--ink)', lineHeight: 1.5 }}>
         {mr.metin}
       </p>
       <button onClick={onDevam} style={{ ...ikincilButonStil, borderColor: TON, color: TON }}>
-        Continue →
+        {bc.genel.devamOk}
       </button>
     </div>
   );
@@ -960,6 +975,8 @@ function ModulMicroReveal({ revealKey, etiket, onDevam }) {
 // channel SEÇİLİR, ama R1→R6 INSTRUMENT ORDER'da render edilir — ASLA skor
 // sırası (sıralama ima edemez, A.10 kuralı). Olumlu-only, en hassas modül.
 function EntryExitMicroReveal({ onDevam }) {
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   const [metin, setMetin] = useState(null);
   useEffect(() => {
     (async () => {
@@ -987,18 +1004,20 @@ function EntryExitMicroReveal({ onDevam }) {
   }, []);
   return (
     <div style={{ ...kutuStil, alignItems: 'flex-start' }}>
-      <span style={eyebrowStil}>Module 9 · complete</span>
+      <span style={eyebrowStil}>Module 9 · {bc.reveal.tamamlandi}</span>
       <p style={{ fontFamily: 'var(--font-display), serif', fontStyle: 'italic', fontSize: '1.02rem', color: 'var(--ink)', lineHeight: 1.5 }}>
         {metin ?? '…'}
       </p>
       <button onClick={onDevam} style={{ ...ikincilButonStil, borderColor: TON, color: TON }}>
-        Continue →
+        {bc.genel.devamOk}
       </button>
     </div>
   );
 }
 
 function AccessMicroReveal({ onDevam }) {
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   const [metin, setMetin] = useState(null);
   useEffect(() => {
     (async () => {
@@ -1020,18 +1039,20 @@ function AccessMicroReveal({ onDevam }) {
   }, []);
   return (
     <div style={{ ...kutuStil, alignItems: 'flex-start' }}>
-      <span style={eyebrowStil}>Module 4 · complete</span>
+      <span style={eyebrowStil}>Module 4 · {bc.reveal.tamamlandi}</span>
       <p style={{ fontFamily: 'var(--font-display), serif', fontStyle: 'italic', fontSize: '1.02rem', color: 'var(--ink)', lineHeight: 1.5 }}>
         {metin ?? '…'}
       </p>
       <button onClick={onDevam} style={{ ...ikincilButonStil, borderColor: TON, color: TON }}>
-        Continue →
+        {bc.genel.devamOk}
       </button>
     </div>
   );
 }
 
 function EmotionalMicroReveal({ onDevam }) {
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   const [metin, setMetin] = useState(null);
   useEffect(() => {
     (async () => {
@@ -1047,18 +1068,20 @@ function EmotionalMicroReveal({ onDevam }) {
   }, []);
   return (
     <div style={{ ...kutuStil, alignItems: 'flex-start' }}>
-      <span style={eyebrowStil}>Module 3 · complete</span>
+      <span style={eyebrowStil}>Module 3 · {bc.reveal.tamamlandi}</span>
       <p style={{ fontFamily: 'var(--font-display), serif', fontStyle: 'italic', fontSize: '1.02rem', color: 'var(--ink)', lineHeight: 1.5 }}>
         {metin ?? '…'}
       </p>
       <button onClick={onDevam} style={{ ...ikincilButonStil, borderColor: TON, color: TON }}>
-        Continue →
+        {bc.genel.devamOk}
       </button>
     </div>
   );
 }
 
 function EmotionalAdimi({ onTamam, onVazgec }) {
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   const em = modulBul('emotional');
   // Part 1 — karışık sıra KORUNUR (adminNote: sistem başlığı gösterilmez).
   // Filiz kararı (14 Tem 2026, seçenek C): 28 madde SİLİNMEZ, 6'lı setlere bölünür.
@@ -1118,7 +1141,7 @@ function EmotionalAdimi({ onTamam, onVazgec }) {
         const ham = { ...yanitlar, ...(p4Atla ? {} : { konforEnvanteri: konfor }) };
         await bataryaSonucKaydet('emotional', ham, emotionalSkorla(yanitlar));
         await onTamam();
-      } catch (e) { setHata('Could not save. Please try again.'); setGonderiliyor(false); }
+      } catch (e) { setHata(bc.genel.kaydedilemedi); setGonderiliyor(false); }
       return;
     }
     const yeni = sayfaIdx + 1;
@@ -1128,7 +1151,7 @@ function EmotionalAdimi({ onTamam, onVazgec }) {
 
   const geri = () => { setHata(''); setSayfaIdx((k) => Math.max(0, k - 1)); };
 
-  if (yukleniyor) return <p style={altYaziStil}>Loading…</p>;
+  if (yukleniyor) return <p style={altYaziStil}>{bc.loading}</p>;
 
   const sayfa = sayfalar[sayfaIdx];
   // Karışık sırada global numara (set içi değil) — "1 / 28" hissi korunur.
@@ -1197,17 +1220,17 @@ function EmotionalAdimi({ onTamam, onVazgec }) {
           ) : (
             <p style={{ ...altYaziStil, fontStyle: 'italic' }}>
               Skipped — you can take this part another time.{' '}
-              <button onClick={() => setP4Atla(false)} style={{ ...baglantiButonStil }}>Undo</button>
+              <button onClick={() => setP4Atla(false)} style={{ ...baglantiButonStil }}>{bc.genel.geriAl}</button>
             </p>
           )}
         </>
       )}
 
       <div style={{ display: 'flex', gap: '0.7rem', flexWrap: 'wrap', alignItems: 'center' }}>
-        {sayfaIdx > 0 && <button onClick={geri} style={ikincilButonStil}>← Back</button>}
+        {sayfaIdx > 0 && <button onClick={geri} style={ikincilButonStil}>{bc.genel.geri}</button>}
         <IleriButon onClick={ileri} disabled={gonderiliyor}
-          etiket={gonderiliyor ? 'Saving…' : sonSayfa ? 'Save & continue' : 'Continue'} />
-        {sayfaIdx === 0 && onVazgec && <button onClick={onVazgec} style={ikincilButonStil}>Back</button>}
+          etiket={gonderiliyor ? bc.genel.kaydediliyor : sonSayfa ? bc.genel.kaydetVeDevam : bc.genel.devam} />
+        {sayfaIdx === 0 && onVazgec && <button onClick={onVazgec} style={ikincilButonStil}>{bc.genel.geriDuz}</button>}
       </div>
       {hata && <HataYazi metin={hata} />}
     </BolumKabuk>
@@ -1238,6 +1261,8 @@ function KonforSatiri({ duygu, sutunlar, deger, onYaz }) {
 // Part 1: kanal başlıkları GİZLİ + karışık sıra (global adminNote kuralı —
 // Likert profil bölümleri başlıksız/karışık). Part 3 sıralamaları ham kalır.
 function AccessAdimi({ onTamam, onVazgec }) {
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   const ac = modulBul('access');
   const p1Maddeler = useMemo(
     () => karistir(ac.part1.kanallar.flatMap((k) => k.maddeler), SEED.access_p1),
@@ -1258,7 +1283,7 @@ function AccessAdimi({ onTamam, onVazgec }) {
       const ham = { ...yanitlar, siralamalar };
       await bataryaSonucKaydet('access', ham, accessSkorla(yanitlar));
       await onTamam();
-    } catch (e) { setHata('Could not save. Please try again.'); setGonderiliyor(false); }
+    } catch (e) { setHata(bc.genel.kaydedilemedi); setGonderiliyor(false); }
   };
 
   return (
@@ -1294,8 +1319,8 @@ function AccessAdimi({ onTamam, onVazgec }) {
       ))}
 
       <div style={{ display: 'flex', gap: '0.7rem', flexWrap: 'wrap' }}>
-        <IleriButon onClick={gonder} disabled={gonderiliyor} etiket={gonderiliyor ? 'Saving…' : 'Save & continue'} />
-        {onVazgec && <button onClick={onVazgec} style={ikincilButonStil}>Back</button>}
+        <IleriButon onClick={gonder} disabled={gonderiliyor} etiket={gonderiliyor ? bc.genel.kaydediliyor : bc.genel.kaydetVeDevam} />
+        {onVazgec && <button onClick={onVazgec} style={ikincilButonStil}>{bc.genel.geriDuz}</button>}
       </div>
       {hata && <HataYazi metin={hata} />}
     </BolumKabuk>
@@ -1341,6 +1366,8 @@ function SiralamaSorusu({ soru, secim, onDegis }) {
 
 /* ─── Module 5 — Flow Form B (tekrarlanabilir) ───────────────────────────── */
 function FormBAdimi({ onTamam, onVazgec }) {
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   const fb = modulBul('flow').formB;
   const [performans, setPerformans] = useState('');
   const [tarih, setTarih] = useState('');
@@ -1355,7 +1382,7 @@ function FormBAdimi({ onTamam, onVazgec }) {
       const ham = { performans, tarih, ...yanitlar, acikNot: not };
       await bataryaSonucKaydet('flow_formB', ham, flowBSkorla(yanitlar));
       await onTamam();
-    } catch (e) { setHata('Could not save. Please try again.'); setGonderiliyor(false); }
+    } catch (e) { setHata(bc.genel.kaydedilemedi); setGonderiliyor(false); }
   };
 
   return (
@@ -1377,8 +1404,8 @@ function FormBAdimi({ onTamam, onVazgec }) {
         <input value={not} onChange={(e) => setNot(e.target.value)} style={girdiStil} />
       </div>
       <div style={{ display: 'flex', gap: '0.7rem', flexWrap: 'wrap' }}>
-        <IleriButon onClick={gonder} disabled={gonderiliyor} etiket={gonderiliyor ? 'Saving…' : 'Save this performance'} />
-        <button onClick={onVazgec} style={ikincilButonStil}>Back</button>
+        <IleriButon onClick={gonder} disabled={gonderiliyor} etiket={gonderiliyor ? bc.genel.kaydediliyor : bc.genel.performansKaydet} />
+        <button onClick={onVazgec} style={ikincilButonStil}>{bc.genel.geriDuz}</button>
       </div>
       {hata && <HataYazi metin={hata} />}
     </BolumKabuk>
@@ -1390,6 +1417,8 @@ function FormBAdimi({ onTamam, onVazgec }) {
 // HER ZAMAN gösterilir (App Safety Rules — yanıtlardan bağımsız). Yanıtlar İÇ İÇE
 // (part1 ve part4 madde no'ları çakışır). Toplu "iyilik skoru" üretilmez.
 function EntryExitAdimi({ onTamam, onVazgec }) {
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   const ee = modulBul('entry_exit');
   const p1Maddeler = useMemo(
     () => karistir(ee.part1.fasetler.flatMap((f) => f.maddeler), SEED.entry_exit_p1),
@@ -1406,7 +1435,7 @@ function EntryExitAdimi({ onTamam, onVazgec }) {
     try {
       await bataryaSonucKaydet('entry_exit', yanitlar, entryExitSkorla(yanitlar));
       await onTamam();
-    } catch (e) { setHata('Could not save. Please try again.'); setGonderiliyor(false); }
+    } catch (e) { setHata(bc.genel.kaydedilemedi); setGonderiliyor(false); }
   };
 
   const partBlok = (part, anahtar, karisikMaddeler) => {
@@ -1438,8 +1467,8 @@ function EntryExitAdimi({ onTamam, onVazgec }) {
       </div>
       {partBlok(ee.part5, 'part5')}
       <div style={{ display: 'flex', gap: '0.7rem', flexWrap: 'wrap' }}>
-        <IleriButon onClick={gonder} disabled={gonderiliyor} etiket={gonderiliyor ? 'Saving…' : 'Save & continue'} />
-        {onVazgec && <button onClick={onVazgec} style={ikincilButonStil}>Back</button>}
+        <IleriButon onClick={gonder} disabled={gonderiliyor} etiket={gonderiliyor ? bc.genel.kaydediliyor : bc.genel.kaydetVeDevam} />
+        {onVazgec && <button onClick={onVazgec} style={ikincilButonStil}>{bc.genel.geriDuz}</button>}
       </div>
       {hata && <HataYazi metin={hata} />}
     </BolumKabuk>
@@ -1449,6 +1478,8 @@ function EntryExitAdimi({ onTamam, onVazgec }) {
 /* ─── Retake bağlantısı — 12 hafta dolduysa sakin bir satır; dolmadıysa
      HİÇBİR ŞEY (Karar Kaydı 10 Tem 2026: ısrar yok, geri sayım yok). ─────── */
 function RetakeSatiri({ onSec }) {
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   const [kapi, setKapi] = useState(null);
   useEffect(() => { retakeDurumu().then(setKapi); }, []);
   if (!kapi) return null;
@@ -1460,12 +1491,12 @@ function RetakeSatiri({ onSec }) {
   return (
     <div style={{ borderTop: '1px solid var(--rule)', paddingTop: '0.9rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
       <p style={{ ...altYaziStil, fontSize: '0.78rem' }}>
-        It's been a season. If you'd like to see how your profile has shifted, you can retake — entirely optional.
+        {bc.retakeSatiri.prose}
       </p>
       <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
         {acik.map((m) => (
           <button key={m.slug} onClick={() => onSec(m.slug)} style={ikincilButonStil}>
-            Retake {m.ad} →
+            {bc.retakeSatiri.buton.replace('{ad}', m.ad)}
           </button>
         ))}
       </div>
@@ -1523,12 +1554,12 @@ function OpsiyonelHub({ durum, onSec, devMod }) {
         </button>
         {durum.moduller.has('type_lens') && (
           <button onClick={() => onSec('tip_raporu')} style={{ ...ikincilButonStil, alignSelf: 'flex-start', borderColor: TON, color: TON }}>
-            Read your Doorway report →
+            {bc.hub.doorwayRapor}
           </button>
         )}
         {durum.moduller.has('aps') && (
           <button onClick={() => onSec('aps_raporu')} style={{ ...ikincilButonStil, alignSelf: 'flex-start', borderColor: TON, color: TON }}>
-            Read your Acting Performance Profile →
+            {bc.hub.apsRapor}
           </button>
         )}
         {/* Core Report — içerik kapısı: doorway'in geçerli seti yoksa buton HİÇ görünmez
@@ -1541,19 +1572,19 @@ function OpsiyonelHub({ durum, onSec, devMod }) {
         <div key={k.slug} style={{ ...kutuStil, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap' }}>
             <span style={{ ...govdeStil, fontWeight: 400, color: 'var(--ink)' }}>{k.ad}</span>
-            {k.bitti && <span style={{ ...eyebrowStil, color: 'var(--onay-soft)' }}>✓ done</span>}
+            {k.bitti && <span style={{ ...eyebrowStil, color: 'var(--onay-soft)' }}>{bc.hub.bitti}</span>}
           </div>
           {k.aciklama && <p style={{ ...altYaziStil, fontSize: '0.78rem' }}>{k.aciklama}</p>}
           <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
             {/* Her modül BİR KEZ (Flow Form A baseline dahil); tekrar yalnız Form B */}
             {!k.bitti && (
               <button onClick={() => onSec(k.slug)} style={ikincilButonStil}>
-                Start →
+                {bc.genel.basla}
               </button>
             )}
             {k.slug === 'flow' && durum.moduller.has('flow_formA') && (
               <button onClick={() => onSec('flow_formB')} style={{ ...ikincilButonStil, borderColor: TON, color: TON }}>
-                Rate a performance (Form B{durum.formBSayisi > 0 ? ` · ${durum.formBSayisi} so far` : ''}) →
+                {bc.hub.formB}{durum.formBSayisi > 0 ? ` · ${durum.formBSayisi} ${bc.hub.soFar}` : ''}) →
               </button>
             )}
           </div>
@@ -1572,6 +1603,8 @@ function OpsiyonelHub({ durum, onSec, devMod }) {
 //     RENDER EDİLMEZ (Filiz onaylı konumlandırma kararı / B).
 //   - Metin içi **kalın** vurgular Filiz'in orijinalidir — <strong> olarak işlenir.
 function TipRaporu({ onGeri, onRetake }) {
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   const [skor, setSkor] = useState(undefined); // undefined=yükleniyor, null=yok
   const [doorwayCheckinGoster, setDoorwayCheckinGoster] = useState(false);
 
@@ -1588,17 +1621,14 @@ function TipRaporu({ onGeri, onRetake }) {
     }
   }, [skor]);
 
-  if (skor === undefined) return <p style={altYaziStil}>Loading…</p>;
+  if (skor === undefined) return <p style={altYaziStil}>{bc.loading}</p>;
   const rapor = skor?.hipotez ? tipRaporlari.raporlar[skor.hipotez] : null;
 
   if (!rapor) {
     return (
       <div style={{ ...kutuStil, display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
-        <p style={govdeStil}>
-          Your report isn&apos;t ready yet — it becomes available once Module 1 is complete
-          with enough answered items.
-        </p>
-        <button onClick={onGeri} style={{ ...ikincilButonStil, alignSelf: 'flex-start' }}>Back</button>
+        <p style={govdeStil}>{bc.tipRaporu.henuzHazir}</p>
+        <button onClick={onGeri} style={{ ...ikincilButonStil, alignSelf: 'flex-start' }}>{bc.genel.geriDuz}</button>
       </div>
     );
   }
@@ -1636,7 +1666,7 @@ function TipRaporu({ onGeri, onRetake }) {
           A doorway is a hypothesis, not a verdict — it's meant to be lived with rather than re-run.
         </p>
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-          <button onClick={onGeri} style={ikincilButonStil}>Back</button>
+          <button onClick={onGeri} style={ikincilButonStil}>{bc.genel.geriDuz}</button>
           {onRetake && (
             <button onClick={onRetake} style={{ ...ikincilButonStil, color: 'var(--ink-muted)' }}>
               Start again ↺
@@ -1745,9 +1775,11 @@ function LikertSatir({ sira, metin, deger, onSec }) {
 }
 
 function CevapSayaci({ cevaplanan, toplam }) {
+  const { dil } = useDil();
+  const bc = ceviri(bataryaI18n, dil);
   return (
     <span style={{ ...altYaziStil, alignSelf: 'flex-end', fontSize: '0.72rem' }}>
-      {cevaplanan} / {toplam} answered — unanswered items are simply skipped.
+      {bc.genel.cevapSayaci.replace('{n}', cevaplanan).replace('{t}', toplam)}
     </span>
   );
 }
