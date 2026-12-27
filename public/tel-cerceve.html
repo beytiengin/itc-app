@@ -1,7 +1,13 @@
-<!doctype html><meta charset="utf-8"><title>Telefon cercevesi (gecici test)</title>
-<style>body{margin:0;background:#888}iframe{border:0;display:block;background:#fff}</style>
-<script>
+<!doctype html><html lang="tr"><meta charset="utf-8"><title>Telefon cercevesi (gecici test)</title>
+<style>body{margin:0;background:#888}iframe{border:0;display:block;background:#fff}#r{font:12px monospace;padding:4px}</style>
+<body><script>
 const q=new URLSearchParams(location.search);const f=document.createElement('iframe');
 f.width=q.get('w')||390;f.height=q.get('h')||760;
-const y=q.get('y')||'/';f.src=/^\/(?!\/)/.test(y)?y:'/';document.write('');addEventListener('DOMContentLoaded',()=>document.body.append(f));
-</script><body></body>
+const y=q.get('y')||'/';f.src=/^\/(?!\/)/.test(y)?y:'/';
+const r=document.createElement('pre');r.id='r';document.body.append(f,r);
+// tasma olcumu: cerceve genisligini asan ogeler ve kucuk dokunma alanlari
+setInterval(()=>{try{const d=f.contentDocument,W=d.documentElement.clientWidth;
+const t=[...d.querySelectorAll('body *')].filter(e=>{const b=e.getBoundingClientRect();return b.width&&b.right>W+1}).slice(0,5).map(e=>e.tagName+' '+Math.round(e.getBoundingClientRect().right)+' '+(e.textContent||'').trim().slice(0,30));
+const k=[...d.querySelectorAll('input,textarea,select')].filter(e=>!['checkbox','radio'].includes(e.type)&&parseFloat(f.contentWindow.getComputedStyle(e).fontSize)<16).length;
+r.textContent='genislik '+W+' kaydirma '+d.documentElement.scrollWidth+' | 16px alti alan '+k+' | tasan '+(t.join(' ; ')||'yok')}catch(e){r.textContent=String(e)}},700);
+</script></body></html>
