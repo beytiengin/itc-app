@@ -78,15 +78,17 @@ export default function TopraklanmaModu({ baslik, onKapat }) {
         backgroundColor: 'rgba(0, 0, 0, 0.92)',
         zIndex: 100,
         display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '2rem',
+        overflowY: 'auto', // kısa telefon ekranında adımlar ve buton kesilmesin
+        overscrollBehavior: 'contain',
+        padding: 'clamp(1rem, 5vw, 2rem)',
       }}
     >
       <div
         style={{
           maxWidth: '500px',
           width: '100%',
+          margin: 'auto',
+          boxSizing: 'border-box',
           backgroundColor: 'var(--bg-base)',
           border: '1px solid var(--onay-soft)',
           padding: '2.5rem 2.2rem',

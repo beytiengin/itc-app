@@ -370,7 +370,8 @@ function DetayBolumler({ t, karakter, boslukYansimalari, antrenmanYansimalari, k
 function NeredeKaldin({ t, karakter, yeniSema, boslukYansimalari, antrenmanYansimalari }) {
   // En son üzerindeydiğin düğüm: antrenman_yansimalari + bosluk_yansimalari
   // birleşik olarak son_guncelleme'ye göre en yenisi.
-  const sonAntrenman = antrenmanYansimalari[0]; // zaten desc sıralı
+  // Zaten desc sıralı; yürüyüş metinleri ('yuruyus-…') sahne kaydı değildir. IMZA: TEL-YURUYUS-01
+  const sonAntrenman = antrenmanYansimalari.find((a) => !a.antrenman_id?.startsWith('yuruyus-'));
   const sonBosluk = boslukYansimalari[0];
   let sonKayit = null; // {tip, no, baslik, tarih, link}
 

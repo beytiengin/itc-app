@@ -6,6 +6,61 @@
 // Tüm kayıt mantığı tek yerde, böylece bileşenler temiz kalır.
 
 import { supabase } from './supabase';
+import {
+  misafirSabitYaz, misafirSabitleriOku,
+  misafirBoslukYaz, misafirBosluklariOku,
+  misafirAdimYaz, misafirAdimlariOku,
+} from './misafir';
+
+// ─── DURUMLU KAYIT (IMZA: TEL-KAYIT-01) ─────────────────────────────────────
+//
+// Ekrandaki onay gerçek olmalı: "mühürlendi" yalnız sunucuya yazılınca görünür.
+// Sunucuya yazılamayan her metin cihazda tutulur ve girişte/sonraki açılışta
+// misafirVerileriniTasi() ile hesaba taşınır. Üç sonuç:
+//   'kaydedildi' — hesaba yazıldı
+//   'gecici'     — oturum yok, cihazda tutuluyor
+//   'hata'       — oturum var ama yazılamadı (bağlantı); cihazda yedeği var
+async function kayitSonucu(yazildi, cihazaYaz) {
+  if (yazildi) return 'kaydedildi';
+  const cihazda = cihazaYaz();
+  // getSession yerelden okur; çevrimdışıyken üye yanlışlıkla misafir sayılmaz.
+  const { data: { session } } = await supabase.auth.getSession();
+  return !session?.user && cihazda ? 'gecici' : 'hata';
+}
+
+export async function anKaydet(karakterId, kayit) {
+  const ok = await anSabitiKaydet(karakterId, kayit);
+  return kayitSonucu(ok, () => misafirSabitYaz(karakterId, {
+    karakter_id: karakterId,
+    bosluk_no: kayit.boslukNo,
+    catal_anahtar: kayit.catalAnahtar ?? kayit.boslukNo,
+    secilen_dal: kayit.secilenDal ?? null,
+    ozet_metni: kayit.ozetMetni ?? null,
+    muhur_metni: kayit.muhurMetni ?? null,
+    ozel_metin: kayit.ozelMetin ?? null,
+    birlesim_sahne_no: kayit.birlesimSahneNo ?? null,
+  }));
+}
+
+export async function boslukKaydet(karakterId, boslukId, metin) {
+  const ok = await boslukYansimasiKaydet(karakterId, boslukId, metin);
+  return kayitSonucu(ok, () => misafirBoslukYaz(karakterId, boslukId, metin));
+}
+
+export async function adimKaydet(karakterId, antrenmanId, adimNo, metin) {
+  const { hata } = await antrenmanAdimiKaydet(karakterId, antrenmanId, adimNo, metin);
+  return kayitSonucu(!hata, () => misafirAdimYaz(karakterId, antrenmanId, adimNo, metin));
+}
+
+/** Bir antrenman/sahne/yürüyüşün metinleri: { [adimNo]: 'metin' }. */
+export async function adimMetinleriniGetir(karakterId, antrenmanId) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return misafirAdimlariOku(karakterId, antrenmanId);
+  const { yansimalar } = await antrenmanYansimalariniGetir(karakterId, antrenmanId);
+  const sonuc = {};
+  for (const no of Object.keys(yansimalar || {})) sonuc[no] = yansimalar[no]?.metin || '';
+  return sonuc;
+}
 
 // ─── EGZERSİZLER ────────────────────────────────────────────────────────────
 
@@ -143,7 +198,7 @@ export async function boslukYansimasiKaydet(karakterId, boslukId, metin) {
 export async function boslukYansimalariniGetir(karakterId) {
   try {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return {};
+    if (!user) return misafirBosluklariOku(karakterId);
 
     const { data, error } = await supabase
       .from('bosluk_yansimalari')
@@ -338,8 +393,9 @@ export async function enSonAktiviteGetir() {
       const m = kayit.bosluk_id?.match(/^elyazma-bosluk-(\d+)$/);
       if (m) hash = `#bosluk-${m[1]}`;
     } else {
-      const m = kayit.antrenman_id?.match(/^elyazma-sahne-(\d+)$/);
-      if (m) hash = `#sahne-${m[1]}`;
+      const m = kayit.antrenman_id?.match(/^elyazma-(sahne)-(\d+)$/)
+        || kayit.antrenman_id?.match(/^yuruyus-(sahne|bosluk)-(\d+)$/); // IMZA: TEL-YURUYUS-01
+      if (m) hash = `#${m[1]}-${m[2]}`;
     }
 
     return { karakterId: kayit.karakter_id, hash };
@@ -554,6 +610,17 @@ export async function anSabitiKaydet(karakterId, kayit) {
   }
 }
 
+function sabitleriEsle(satirlar) {
+  const secimler = {};
+  const muhurler = {};
+  (satirlar || []).forEach((row) => {
+    if (row.secilen_dal) secimler[row.bosluk_no] = row.secilen_dal;
+    if (row.muhur_metni) muhurler[row.bosluk_no] = row.muhur_metni;
+    if (row.ozel_metin) muhurler[row.bosluk_no] = row.ozel_metin; // IMZA: OZEL-METIN-R1
+  });
+  return { secimler, muhurler };
+}
+
 /**
  * Bir karakterin tüm öznel sabitlerini getirir (an seçimleri + mühürler).
  * @param {string} karakterId
@@ -564,7 +631,7 @@ export async function anSabitiKaydet(karakterId, kayit) {
 export async function anSabitleriniGetir(karakterId) {
   try {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { secimler: {}, muhurler: {} };
+    if (!user) return sabitleriEsle(misafirSabitleriOku(karakterId));
 
     const { data, error } = await supabase
       .from('oznel_sabitler')
@@ -577,14 +644,7 @@ export async function anSabitleriniGetir(karakterId) {
       return { secimler: {}, muhurler: {} };
     }
 
-    const secimler = {};
-    const muhurler = {};
-    (data || []).forEach((row) => {
-      if (row.secilen_dal) secimler[row.bosluk_no] = row.secilen_dal;
-      if (row.muhur_metni) muhurler[row.bosluk_no] = row.muhur_metni;
-      if (row.ozel_metin) muhurler[row.bosluk_no] = row.ozel_metin; // IMZA: OZEL-METIN-R1
-    });
-    return { secimler, muhurler };
+    return sabitleriEsle(data);
   } catch (e) {
     console.log('anSabitleriniGetir exception:', e);
     return { secimler: {}, muhurler: {} };

@@ -34,9 +34,9 @@ import willyI18n, { willyIcerik } from '../../../../../data/willy-i18n';
 import { useDil, ceviri } from '../../../../lib/dil';
 import { getKalibrasyonProfili } from '../../../../lib/kalibrasyon';
 import {
-  boslukYansimasiKaydet,
+  boslukKaydet,
   boslukYansimalariniGetir,
-  anSabitiKaydet,
+  anKaydet,
   anSabitleriniGetir,
 } from '../../../../lib/kulis';
 import TopraklanmaModu from '../../../../../components/TopraklanmaModu';
@@ -44,15 +44,8 @@ import UyariSeviye, { uyariSeviyesi } from '../../../../../components/UyariSeviy
 import KisimSifir from '../../../../../components/KisimSifir';
 import BaselineKunye from '../../../../../components/BaselineKunye';
 import BoslukYuruyusu from '../../../../../components/BoslukYuruyusu';
-// IMZA: S1-WILLY-01 — anonim misafir katmanı (Sprint 1)
-import {
-  useOturum,
-  misafirMetin,
-  misafirSabitYaz,
-  misafirBoslukYaz,
-  misafirSabitleriOkuAnonim,
-  misafirBosluklariOkuAnonim,
-} from '../../../../lib/misafir';
+import OtoKayitAlani, { GeciciNot } from '../../../../../components/OtoKayitAlani'; // IMZA: TEL-KAYIT-01
+import { useOturum } from '../../../../lib/misafir';
 
 const TON = 'var(--accent)';
 const KARAKTER = 'willy';
@@ -144,7 +137,7 @@ export default function ElYazmasiSayfasi() {
   // An mühürleme handler'ları — çatal seçimi + yazma (oznel_sabitler).
   async function anSec(an, secenek) {
     setAnSecimleri((p) => ({ ...p, [an.id]: secenek.dal }));
-    const kayitOk = await anSabitiKaydet(KARAKTER, { // IMZA: S1-WILLY-02
+    return anKaydet(KARAKTER, {
       boslukNo: an.id,
       catalAnahtar: an.id,
       secilenDal: secenek.dal,
@@ -152,49 +145,23 @@ export default function ElYazmasiSayfasi() {
       ozetMetni: `${secenek.baslik || ''} — ${secenek.aciklama || ''}`.trim(),
       birlesimSahneNo: an.birlesimSahneNo ?? null,
     });
-    if (!kayitOk) {
-      // Oturum yok / yazım başarısız — cihazda geçici tut.
-      misafirSabitYaz(KARAKTER, {
-        karakter_id: KARAKTER,
-        bosluk_no: an.id,
-        catal_anahtar: an.id,
-        secilen_dal: secenek.dal,
-        muhur_metni: secenek.oznelSabit || null,
-        ozet_metni: `${secenek.baslik || ''} — ${secenek.aciklama || ''}`.trim(),
-        birlesim_sahne_no: an.birlesimSahneNo ?? null,
-      });
-    }
   }
   // IMZA: OZEL-YAZ-W1 — ozelMi=true ise secilen_dal='ozel' korunur, ozel_metin'e yazılır (misafir dahil)
   async function anYaz(an, metin, ozelMi = false) {
     setAnYazmalari((p) => ({ ...p, [an.id]: metin }));
     if (ozelMi) {
-      const ozelDeger = metin && metin.trim().length ? metin : null;
-      const kayitOk = await anSabitiKaydet(KARAKTER, {
+      return anKaydet(KARAKTER, {
         boslukNo: an.id,
         catalAnahtar: an.id,
         secilenDal: 'ozel',
-        ozelMetin: ozelDeger,
+        ozelMetin: metin && metin.trim().length ? metin : null,
         ozetMetni: metin || null,
         muhurMetni: null,
         birlesimSahneNo: an.birlesimSahneNo ?? null,
       });
-      if (!kayitOk) {
-        misafirSabitYaz(KARAKTER, {
-          karakter_id: KARAKTER,
-          bosluk_no: an.id,
-          catal_anahtar: an.id,
-          secilen_dal: 'ozel',
-          ozel_metin: ozelDeger,
-          ozet_metni: metin || null,
-          muhur_metni: null,
-          birlesim_sahne_no: an.birlesimSahneNo ?? null,
-        });
-      }
-      return;
     }
     if (!metin || metin.trim().length === 0) return;
-    const kayitOk = await anSabitiKaydet(KARAKTER, { // IMZA: S1-WILLY-03
+    return anKaydet(KARAKTER, {
       boslukNo: an.id,
       catalAnahtar: an.id,
       secilenDal: null,
@@ -202,17 +169,6 @@ export default function ElYazmasiSayfasi() {
       ozetMetni: metin,
       birlesimSahneNo: an.birlesimSahneNo ?? null,
     });
-    if (!kayitOk) {
-      misafirSabitYaz(KARAKTER, {
-        karakter_id: KARAKTER,
-        bosluk_no: an.id,
-        catal_anahtar: an.id,
-        secilen_dal: null,
-        muhur_metni: metin,
-        ozet_metni: metin,
-        birlesim_sahne_no: an.birlesimSahneNo ?? null,
-      });
-    }
   }
 
   useEffect(() => {
@@ -229,21 +185,9 @@ export default function ElYazmasiSayfasi() {
         setBoslukYansima(bosluklar && typeof bosluklar === 'object' ? bosluklar : {});
         // An mühürleri (çatal seçimleri + yazma) — oznel_sabitler'den.
         const sabitler = await anSabitleriniGetir(KARAKTER);
-        // IMZA: S1-WILLY-04 — anonimken cihazdaki misafir kayıtlarını birleştir.
-        const misafirSatirlar = await misafirSabitleriOkuAnonim(KARAKTER);
-        const misafirBosluklar = await misafirBosluklariOkuAnonim(KARAKTER);
-        if (!iptal) {
-          const secimlerM = { ...((sabitler && sabitler.secimler) || {}) };
-          const muhurlerM = { ...((sabitler && sabitler.muhurler) || {}) };
-          for (const r of misafirSatirlar) {
-            if (r.secilen_dal) secimlerM[r.bosluk_no] = r.secilen_dal;
-            else if (r.muhur_metni) muhurlerM[r.bosluk_no] = r.muhur_metni;
-          }
-          setAnSecimleri(secimlerM);
-          setAnYazmalari(muhurlerM);
-          if (Object.keys(misafirBosluklar).length > 0) {
-            setBoslukYansima((prev) => ({ ...misafirBosluklar, ...prev }));
-          }
+        if (!iptal && sabitler) {
+          setAnSecimleri(sabitler.secimler || {});
+          setAnYazmalari(sabitler.muhurler || {});
         }
         // Açık kapı — VAK baskından sessizce türet (skor/sayı yok).
         const baskin = profil?.vak?.baskin || profil?.vak?.dominant;
@@ -1017,9 +961,7 @@ function AnSecenek({ secili, soluk, onClick, harf, baslik, aciklama, muhur }) {
 // Bilissel cerceve gorunur: catal = "Karar" (yorum secilir+muhurlenir),
 // yazma = "Bosluk" (oyuncu uretir+muhurler). Soru-cevap degil, bosluk-doldurma.
 function AnKart({ an, secimler, muhurler, onAnSec, onAnYaz, t }) {
-  const { anonim: anonimAn } = useOturum(); // IMZA: S1-WILLY-06 (hook)
-  const { dil: dilAn } = useDil();
-  const mtAn = misafirMetin(dilAn);
+  const { anonim } = useOturum(); // IMZA: S1-WILLY-06 (hook)
   const isKarar = an.tip === 'catal';
   const isHatira = an.tip === 'hatira';
   const isIz = an.tip === 'iz';
@@ -1058,12 +1000,7 @@ function AnKart({ an, secimler, muhurler, onAnSec, onAnYaz, t }) {
         </div>
       ) : null}
       {/* IMZA: S1-WILLY-06 — anonim çatal seçimi: dürüst geçici-kayıt mesajı */}
-      {isKarar && anonimAn && secimler[an.id] ? (
-        <span style={{ fontFamily: 'var(--font-body), sans-serif', fontWeight: 300, fontSize: '0.68rem', color: 'var(--uyari)', lineHeight: 1.5 }}>
-          {mtAn.gecici}{' '}
-          <a href={'/giris?geri=' + encodeURIComponent('/antrenman/karakter/willy/el-yazmasi')} style={{ color: 'var(--accent)', textDecoration: 'none' }}>{mtAn.girisYap}</a>
-        </span>
-      ) : null}
+      {isKarar && anonim && secimler[an.id] ? <GeciciNot stil={{ alignSelf: 'flex-start', textAlign: 'left' }} /> : null}
       {(an.tip === 'yazma' || an.tip === 'hatira' || an.tip === 'iz' || an.tip === 'sessizbilgi') ? (
         <AnYazma an={an} deger={muhurler[an.id] || ''} onYaz={(metin) => onAnYaz(an, metin)} t={t} hatira={isHatira} iz={isIz} sessizBilgi={isSessizBilgi} />
       ) : null}
@@ -1071,42 +1008,16 @@ function AnKart({ an, secimler, muhurler, onAnSec, onAnYaz, t }) {
   );
 }
 
-function AnYazma({ an, deger, onYaz, t, hatira, iz, sessizBilgi }) {
-  const { anonim: anonimYazma } = useOturum(); // IMZA: S1-WILLY-05 (hook)
-  const { dil: dilYazma } = useDil();
-  const mtYazma = misafirMetin(dilYazma);
-  const [yerel, setYerel] = useState(deger || '');
-  const [kaydedildi, setKaydedildi] = useState(false);
-  useEffect(() => { setYerel(deger || ''); }, [deger]);
+function AnYazma({ deger, onYaz, t, hatira, iz, sessizBilgi }) {
+  const ozelYonerge = sessizBilgi ? t.sessizBilgiYonerge : iz ? t.izYonerge : hatira ? t.hatiraYonerge : null;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-      <textarea
-        value={yerel}
-        onChange={(e) => { setYerel(e.target.value); setKaydedildi(false); }}
-        onBlur={() => { if (yerel !== (deger || '')) { onYaz(yerel); setKaydedildi(true); } }}
-        placeholder={t.yorumPlaceholder}
-        rows={3}
-        style={{
-          width: '100%', padding: '0.6rem 0.75rem', border: '1px solid var(--rule)',
-          backgroundColor: 'var(--bg-elevated)', color: 'var(--ink)',
-          fontFamily: 'var(--font-body), sans-serif', fontWeight: 300, fontSize: '0.85rem',
-          lineHeight: 1.65, resize: 'vertical', boxSizing: 'border-box', outline: 'none', caretColor: TON,
-        }}
-      />
-      {/* IMZA: S1-WILLY-05 — anonimde "mühürlendi" yerine dürüst geçici-kayıt mesajı */}
-      {(kaydedildi || (deger && yerel === deger)) && yerel.trim().length > 0 ? (
-        anonimYazma ? (
-          <span style={{ fontFamily: 'var(--font-body), sans-serif', fontWeight: 300, fontSize: '0.68rem', color: 'var(--uyari)', alignSelf: 'flex-end', textAlign: 'right', lineHeight: 1.5 }}>
-            {mtYazma.gecici}{' '}
-            <a href={'/giris?geri=' + encodeURIComponent('/antrenman/karakter/willy/el-yazmasi')} style={{ color: 'var(--accent)', textDecoration: 'none' }}>{mtYazma.girisYap}</a>
-          </span>
-        ) : (
-          <span style={{ fontFamily: 'var(--font-body), sans-serif', fontWeight: 300, fontSize: '0.65rem', letterSpacing: '0.2em', color: TON, textTransform: 'uppercase', alignSelf: 'flex-end' }}>{t.muhurlendi || '✓'}</span>
-        )
-      ) : (
-        <span style={{ fontFamily: 'var(--font-display), serif', fontStyle: 'italic', fontSize: '0.74rem', color: 'var(--ink-muted)', alignSelf: 'flex-end' }}>{sessizBilgi ? (t.sessizBilgiYonerge || t.muhurleYonerge) : iz ? (t.izYonerge || t.muhurleYonerge) : hatira ? (t.hatiraYonerge || t.muhurleYonerge) : t.muhurleYonerge}</span>
-      )}
-    </div>
+    <OtoKayitAlani
+      deger={deger}
+      onYaz={onYaz}
+      placeholder={t.yorumPlaceholder}
+      yonerge={ozelYonerge || t.muhurleYonerge}
+      muhurlendi={t.muhurlendi}
+    />
   );
 }
 
@@ -1134,11 +1045,10 @@ function SekmeBtn({ aktif, onClick, children }) {
 }
 
 function DurumRozeti({ durum, ortak }) {
-  const { dil: dilRozet } = useDil(); // IMZA: S1-WILLY-08
-  const mtRozet = misafirMetin(dilRozet);
   if (!durum) return null;
-  const renk = durum === 'hata' || durum === 'gecici' ? 'var(--uyari)' : durum === 'kaydedildi' ? 'var(--onay-soft)' : 'var(--ink-muted)';
-  const metin = durum === 'kaydediliyor' ? ortak.kaydediliyor : durum === 'kaydedildi' ? ortak.kaydedildi : durum === 'gecici' ? mtRozet.gecici : ortak.hata;
+  if (durum === 'gecici') return <GeciciNot />; // IMZA: S1-WILLY-08
+  const renk = durum === 'hata' ? 'var(--uyari)' : durum === 'kaydedildi' ? 'var(--onay-soft)' : 'var(--ink-muted)';
+  const metin = durum === 'kaydediliyor' ? ortak.kaydediliyor : durum === 'kaydedildi' ? ortak.kaydedildi : ortak.hata;
   return (
     <span style={{ fontFamily: 'var(--font-body), sans-serif', fontWeight: 200, fontSize: '0.7rem', color: renk, letterSpacing: '0.08em', alignSelf: 'flex-end' }}>{metin}</span>
   );
@@ -1153,18 +1063,11 @@ function BoslukPanel({ veri, t, ortak, boslukYansima, setBoslukYansima, onKapat,
   // Boşluk için ilk alt-soru genelde "ana" sorudur; yoksa generic.
   const soru = (veri.altSorular && veri.altSorular[0]?.soru) || veri.sentez || veri.boslukMetin || '';
 
-  const { anonim: anonimPanel } = useOturum(); // IMZA: S1-WILLY-07
   const kaydet = useDebouncedCallback(async (yeni) => {
     setDurum('kaydediliyor');
-    const ok = await boslukYansimasiKaydet(KARAKTER, boslukId, yeni);
-    if (ok) {
-      setBoslukYansima((prev) => ({ ...prev, [boslukId]: yeni }));
-      setDurum('kaydedildi');
-    } else if (anonimPanel) {
-      misafirBoslukYaz(KARAKTER, boslukId, yeni);
-      setBoslukYansima((prev) => ({ ...prev, [boslukId]: yeni }));
-      setDurum('gecici');
-    } else setDurum('hata');
+    const sonuc = await boslukKaydet(KARAKTER, boslukId, yeni);
+    setBoslukYansima((prev) => ({ ...prev, [boslukId]: yeni }));
+    setDurum(sonuc);
   });
 
   return (

@@ -55,7 +55,12 @@ const dilScript = `
 (function() {
   try {
     var saved = localStorage.getItem('itc-lang');
-    var dil = (saved === 'en' || saved === 'tr' || saved === 'de') ? saved : 'tr';
+    var dil = (saved === 'en' || saved === 'tr' || saved === 'de') ? saved : null;
+    if (!dil) {
+      // IMZA: TEL-DIL-01 — ilk ziyarette telefonun dili (tr/de/en); başka dilde EN.
+      var telefon = (navigator.language || 'tr').slice(0, 2).toLowerCase();
+      dil = (telefon === 'tr' || telefon === 'de') ? telefon : 'en';
+    }
     document.documentElement.setAttribute('data-lang', dil);
     document.documentElement.setAttribute('lang', dil);
   } catch (e) {

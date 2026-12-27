@@ -220,6 +220,30 @@ a {
   .nav-masaustu { display: none !important; }
   .nav-hamburger { display: inline-flex !important; }
   .nav-mobil-kume { display: flex !important; }
+
+  /* IMZA: TEL-CSS-01 — telefon: marka tek satır, dil ve menü parmakla basılır boyda */
+  .nav-ust { padding: 0.35rem 0.9rem !important; gap: 0.5rem !important; }
+  .nav-marka { font-size: clamp(1rem, 4.6vw, 1.3rem) !important; white-space: nowrap; }
+  .nav-mobil-kume { gap: 0.2rem !important; }
+  .nav-hamburger { min-width: 44px; min-height: 44px; }
+  .dil-dugme {
+    min-width: 34px;
+    min-height: 44px;
+    padding: 0 0.3rem !important;
+    font-size: 0.72rem !important;
+    letter-spacing: 0.12em !important;
+  }
+  .dil-ayrac { display: none; }
+}
+
+/* IMZA: TEL-CSS-01 — iPhone, 16px'ten küçük alana dokununca sayfayı büyütüp
+   öyle bırakır. Inline boyutları ezmek için !important gerekli. */
+@media (max-width: 720px), (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
 }
 
 @keyframes fadeUp {

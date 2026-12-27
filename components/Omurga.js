@@ -60,8 +60,8 @@ export default function Omurga() {
   }
 
   const aktif = aktifDugum();
-  // Karar 65: çekirdek = intake + type_lens + aps + emotional (v0.5 slug'ları).
-  const CEKIRDEK_SLUGLAR = ['intake', 'type_lens', 'aps', 'emotional'];
+  // Kısa giriş (Beyti kararı · Kasım 2026): çekirdek = intake + type_lens (app/page.js ile aynı).
+  const CEKIRDEK_SLUGLAR = ['intake', 'type_lens'];
   const kalibrasyonGecildi = !!(
     profil && !profil.girisYok && profil.moduller &&
     CEKIRDEK_SLUGLAR.every((m) => profil.moduller.has(m))

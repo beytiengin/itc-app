@@ -34,11 +34,12 @@ import biffI18n, { biffIcerik } from '../../../../../data/biff-i18n';
 import { useDil, ceviri } from '../../../../lib/dil';
 import { getKalibrasyonProfili } from '../../../../lib/kalibrasyon';
 import {
-  boslukYansimasiKaydet,
+  boslukKaydet,
   boslukYansimalariniGetir,
-  antrenmanAdimiKaydet,
-  antrenmanYansimalariniGetir,
+  adimKaydet,
+  adimMetinleriniGetir,
 } from '../../../../lib/kulis';
+import { GeciciNot } from '../../../../../components/OtoKayitAlani'; // IMZA: TEL-KAYIT-01
 import TopraklanmaModu from '../../../../../components/TopraklanmaModu';
 
 const TON = 'var(--accent)';
@@ -189,9 +190,7 @@ export default function ElYazmasiSayfasi() {
     const id = SAHNE_ANTRENMAN_PREFIX + no;
     if (!sahneYansima[id]) {
       try {
-        // antrenmanYansimalariniGetir() {hata, yansimalar:{adimNo:metin}} döner — yansimalar al.
-        const sonuc = await antrenmanYansimalariniGetir(KARAKTER, id);
-        const yansimalar = sonuc?.yansimalar && typeof sonuc.yansimalar === 'object' ? sonuc.yansimalar : {};
+        const yansimalar = await adimMetinleriniGetir(KARAKTER, id); // { adimNo: 'metin' }
         setSahneYansima((prev) => ({ ...prev, [id]: yansimalar }));
       } catch (e) {
         setSahneYansima((prev) => ({ ...prev, [id]: {} }));
@@ -586,7 +585,7 @@ function DugumGrubu({ domId, dugum, acik, onAc, onKapat, t, ortak, boslukYansima
       background: acik ? 'var(--bg-elevated)' : 'transparent',
       opacity: dugumOpacity,
       transition: 'background 0.2s ease, border-color 0.25s ease, opacity 0.2s ease',
-      scrollMarginTop: '1rem',
+      scrollMarginTop: 'calc(env(safe-area-inset-top, 0px) + 4.5rem)',
     }}>
       <button
         onClick={acik ? onKapat : onAc}
@@ -687,19 +686,15 @@ function SahnePanel({ veri, t, ortak, sahneYansima, setSahneYansima, onKapat, ka
 
   const kaydetYorum = useDebouncedCallback(async (metin) => {
     setDurum('kaydediliyor');
-    const ok = await antrenmanAdimiKaydet(KARAKTER, sahneId, 1, metin);
-    if (ok) {
-      setSahneYansima((prev) => ({ ...prev, [sahneId]: { ...(prev[sahneId] || {}), 1: metin } }));
-      setDurum('kaydedildi');
-    } else setDurum('hata');
+    const sonuc = await adimKaydet(KARAKTER, sahneId, 1, metin);
+    setSahneYansima((prev) => ({ ...prev, [sahneId]: { ...(prev[sahneId] || {}), 1: metin } }));
+    setDurum(sonuc);
   });
   const kaydetNeAciyor = useDebouncedCallback(async (metin) => {
     setDurum('kaydediliyor');
-    const ok = await antrenmanAdimiKaydet(KARAKTER, sahneId, 2, metin);
-    if (ok) {
-      setSahneYansima((prev) => ({ ...prev, [sahneId]: { ...(prev[sahneId] || {}), 2: metin } }));
-      setDurum('kaydedildi');
-    } else setDurum('hata');
+    const sonuc = await adimKaydet(KARAKTER, sahneId, 2, metin);
+    setSahneYansima((prev) => ({ ...prev, [sahneId]: { ...(prev[sahneId] || {}), 2: metin } }));
+    setDurum(sonuc);
   });
 
   return (
@@ -976,6 +971,7 @@ function SeninCerceven3Vurus({ t, ortak, soru, yorum, setYorum, neAciyor, setNeA
 
 function DurumRozeti({ durum, ortak }) {
   if (!durum) return null;
+  if (durum === 'gecici') return <GeciciNot />;
   const renk = durum === 'hata' ? 'var(--uyari)' : durum === 'kaydedildi' ? 'var(--onay-soft)' : 'var(--ink-muted)';
   const metin = durum === 'kaydediliyor' ? ortak.kaydediliyor : durum === 'kaydedildi' ? ortak.kaydedildi : ortak.hata;
   return (
@@ -994,11 +990,9 @@ function BoslukPanel({ veri, t, ortak, boslukYansima, setBoslukYansima, onKapat 
 
   const kaydet = useDebouncedCallback(async (yeni) => {
     setDurum('kaydediliyor');
-    const ok = await boslukYansimasiKaydet(KARAKTER, boslukId, yeni);
-    if (ok) {
-      setBoslukYansima((prev) => ({ ...prev, [boslukId]: yeni }));
-      setDurum('kaydedildi');
-    } else setDurum('hata');
+    const sonuc = await boslukKaydet(KARAKTER, boslukId, yeni);
+    setBoslukYansima((prev) => ({ ...prev, [boslukId]: yeni }));
+    setDurum(sonuc);
   });
 
   return (

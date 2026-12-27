@@ -23,7 +23,7 @@
 // Anahtarlar willy.js'deki id/sıra ile hizalı tutulmalı.
 
 import willyDE from './karakterler/willy.de';
-import { birlestir } from '../app/lib/karakterGetir';
+import { birlestir, birlestirKimlikli } from '../app/lib/karakterGetir';
 
 const willyI18n = {
   // ─────────────────────────────────────────────────────────────────────────
@@ -2590,7 +2590,11 @@ export function willyIcerik(dil, willyData) {
   if (dil === 'en') return en;
   // de (ve gelecekteki diller): EN overlay TABAN, Almanca katman üstte →
   // de > en > tr. Almancada eksik alanlar TR'ye değil EN'e düşer.
-  return birlestir(en, willyDE);
+  //
+  // IMZA: DE-YAPI-01 — yapı TR tabandan gelir: önce EN metinleri TR yapısının
+  // üstüne, sonra Almanca. EN overlay'inde henüz olmayan düğümler (anlar,
+  // yürüyüş) böylece düşmez; Almancası hazır olan içerik ekrana çıkar.
+  return birlestir(birlestirKimlikli(willyData, en), willyDE);
 }
 
 export default willyI18n;

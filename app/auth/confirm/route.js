@@ -27,7 +27,7 @@ export async function GET(request) {
 
   if (!tokenHash && !code) {
     return NextResponse.redirect(
-      `${origin}/giris?geri=${encodeURIComponent(next)}&hata=${encodeURIComponent('token_yok')}`
+      `${origin}/giris?geri=${encodeURIComponent(next)}&kaynak=onay&hata=${encodeURIComponent('token_yok')}`
     );
   }
 
@@ -60,7 +60,7 @@ export async function GET(request) {
 
   if (error) {
     return NextResponse.redirect(
-      `${origin}/giris?geri=${encodeURIComponent(next)}&hata=${encodeURIComponent(error.message)}`
+      `${origin}/giris?geri=${encodeURIComponent(next)}&kaynak=onay&hata=${encodeURIComponent(error.message)}`
     );
   }
 

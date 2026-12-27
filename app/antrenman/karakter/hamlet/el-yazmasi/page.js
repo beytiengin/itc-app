@@ -35,13 +35,15 @@ import hamletI18n, { hamletIcerik } from '../../../../../data/hamlet-i18n';
 import { useDil, ceviri } from '../../../../lib/dil';
 import { getKalibrasyonProfili } from '../../../../lib/kalibrasyon';
 import {
-  boslukYansimasiKaydet,
+  boslukKaydet,
   boslukYansimalariniGetir,
-  antrenmanAdimiKaydet,
-  antrenmanYansimalariniGetir,
-  anSabitiKaydet,
+  adimKaydet,
+  adimMetinleriniGetir,
+  anKaydet,
   anSabitleriniGetir,
 } from '../../../../lib/kulis';
+import OtoKayitAlani, { GeciciNot } from '../../../../../components/OtoKayitAlani'; // IMZA: TEL-KAYIT-01
+import { useOturum } from '../../../../lib/misafir';
 import TopraklanmaModu from '../../../../../components/TopraklanmaModu';
 import UyariSeviye, { uyariSeviyesi } from '../../../../../components/UyariSeviye';
 import KisimSifir from '../../../../../components/KisimSifir';
@@ -143,7 +145,7 @@ export default function ElYazmasiSayfasi() {
   // An mühürleme handler'ları — çatal seçimi + yazma (oznel_sabitler, bosluk_no = an.id).
   async function anSec(an, secenek) {
     setAnSecimleri((p) => ({ ...p, [an.id]: secenek.dal }));
-    await anSabitiKaydet(KARAKTER, {
+    return anKaydet(KARAKTER, {
       boslukNo: an.id,
       catalAnahtar: an.id,
       secilenDal: secenek.dal,
@@ -156,7 +158,7 @@ export default function ElYazmasiSayfasi() {
   async function anYaz(an, metin, ozelMi = false) {
     setAnYazmalari((p) => ({ ...p, [an.id]: metin }));
     if (ozelMi) {
-      await anSabitiKaydet(KARAKTER, {
+      return anKaydet(KARAKTER, {
         boslukNo: an.id,
         catalAnahtar: an.id,
         secilenDal: 'ozel',
@@ -165,10 +167,9 @@ export default function ElYazmasiSayfasi() {
         muhurMetni: null,
         birlesimSahneNo: an.birlesimSahneNo ?? null,
       });
-      return;
     }
     if (!metin || metin.trim().length === 0) return;
-    await anSabitiKaydet(KARAKTER, {
+    return anKaydet(KARAKTER, {
       boslukNo: an.id,
       catalAnahtar: an.id,
       secilenDal: null,
@@ -279,9 +280,7 @@ export default function ElYazmasiSayfasi() {
     const id = SAHNE_ANTRENMAN_PREFIX + no;
     if (!sahneYansima[id]) {
       try {
-        // antrenmanYansimalariniGetir() {hata, yansimalar:{adimNo:metin}} döner — yansimalar al.
-        const sonuc = await antrenmanYansimalariniGetir(KARAKTER, id);
-        const yansimalar = sonuc?.yansimalar && typeof sonuc.yansimalar === 'object' ? sonuc.yansimalar : {};
+        const yansimalar = await adimMetinleriniGetir(KARAKTER, id); // { adimNo: 'metin' }
         setSahneYansima((prev) => ({ ...prev, [id]: yansimalar }));
       } catch (e) {
         setSahneYansima((prev) => ({ ...prev, [id]: {} }));
@@ -757,7 +756,7 @@ function DugumGrubu({ domId, dugum, acik, onAc, onKapat, t, ortak, boslukYansima
       background: acik ? 'var(--bg-elevated)' : 'transparent',
       opacity: dugumOpacity,
       transition: 'background 0.2s ease, border-color 0.25s ease, opacity 0.2s ease',
-      scrollMarginTop: '1rem',
+      scrollMarginTop: 'calc(env(safe-area-inset-top, 0px) + 4.5rem)',
     }}>
       <button
         onClick={acik ? onKapat : onAc}
@@ -862,19 +861,15 @@ function SahnePanel({ veri, t, ortak, sahneYansima, setSahneYansima, onKapat, ka
 
   const kaydetYorum = useDebouncedCallback(async (metin) => {
     setDurum('kaydediliyor');
-    const ok = await antrenmanAdimiKaydet(KARAKTER, sahneId, 1, metin);
-    if (ok) {
-      setSahneYansima((prev) => ({ ...prev, [sahneId]: { ...(prev[sahneId] || {}), 1: metin } }));
-      setDurum('kaydedildi');
-    } else setDurum('hata');
+    const sonuc = await adimKaydet(KARAKTER, sahneId, 1, metin);
+    setSahneYansima((prev) => ({ ...prev, [sahneId]: { ...(prev[sahneId] || {}), 1: metin } }));
+    setDurum(sonuc);
   });
   const kaydetNeAciyor = useDebouncedCallback(async (metin) => {
     setDurum('kaydediliyor');
-    const ok = await antrenmanAdimiKaydet(KARAKTER, sahneId, 2, metin);
-    if (ok) {
-      setSahneYansima((prev) => ({ ...prev, [sahneId]: { ...(prev[sahneId] || {}), 2: metin } }));
-      setDurum('kaydedildi');
-    } else setDurum('hata');
+    const sonuc = await adimKaydet(KARAKTER, sahneId, 2, metin);
+    setSahneYansima((prev) => ({ ...prev, [sahneId]: { ...(prev[sahneId] || {}), 2: metin } }));
+    setDurum(sonuc);
   });
 
   return (
@@ -1099,6 +1094,7 @@ function SeninCercevenSahne({ veri, t, secimler, muhurler, onAnSec, onAnYaz }) {
 
 // AN KARTI — tip-duyarlı eyebrow: Karar (çatal) / Boşluk (yazma) / İz / Hatıra.
 function AnKart({ an, secimler, muhurler, onAnSec, onAnYaz, t }) {
+  const { anonim } = useOturum(); // IMZA: TEL-KAYIT-01
   const isKarar = an.tip === 'catal';
   const isHatira = an.tip === 'hatira';
   const isIz = an.tip === 'iz';
@@ -1136,6 +1132,7 @@ function AnKart({ an, secimler, muhurler, onAnSec, onAnYaz, t }) {
           ) : null}
         </div>
       ) : null}
+      {isKarar && anonim && secimler[an.id] ? <GeciciNot stil={{ alignSelf: 'flex-start', textAlign: 'left' }} /> : null}
       {(an.tip === 'yazma' || an.tip === 'hatira' || an.tip === 'iz' || an.tip === 'sessizbilgi') ? (
         <AnYazma an={an} deger={muhurler[an.id] || ''} onYaz={(metin) => onAnYaz(an, metin)} t={t} hatira={isHatira} iz={isIz} sessizBilgi={isSessizBilgi} />
       ) : null}
@@ -1177,31 +1174,15 @@ function AnSecenek({ secili, soluk, onClick, harf, baslik, aciklama, muhur }) {
   );
 }
 
-function AnYazma({ an, deger, onYaz, t, hatira, iz, sessizBilgi }) {
-  const [yerel, setYerel] = useState(deger || '');
-  const [kaydedildi, setKaydedildi] = useState(false);
-  useEffect(() => { setYerel(deger || ''); }, [deger]);
+function AnYazma({ deger, onYaz, t }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-      <textarea
-        value={yerel}
-        onChange={(e) => { setYerel(e.target.value); setKaydedildi(false); }}
-        onBlur={() => { if (yerel !== (deger || '')) { onYaz(yerel); setKaydedildi(true); } }}
-        placeholder={t.yorumPlaceholder}
-        rows={3}
-        style={{
-          width: '100%', padding: '0.6rem 0.75rem', border: '1px solid var(--rule)',
-          backgroundColor: 'var(--bg-elevated)', color: 'var(--ink)',
-          fontFamily: 'var(--font-body), sans-serif', fontWeight: 300, fontSize: '0.85rem',
-          lineHeight: 1.65, resize: 'vertical', boxSizing: 'border-box', outline: 'none', caretColor: TON,
-        }}
-      />
-      {(kaydedildi || (deger && yerel === deger)) && yerel.trim().length > 0 ? (
-        <span style={{ fontFamily: 'var(--font-body), sans-serif', fontWeight: 300, fontSize: '0.65rem', letterSpacing: '0.2em', color: TON, textTransform: 'uppercase', alignSelf: 'flex-end' }}>{t.muhurlendi || '✓'}</span>
-      ) : (
-        <span style={{ fontFamily: 'var(--font-display), serif', fontStyle: 'italic', fontSize: '0.74rem', color: 'var(--ink-muted)', alignSelf: 'flex-end' }}>{t.muhurleYonerge}</span>
-      )}
-    </div>
+    <OtoKayitAlani
+      deger={deger}
+      onYaz={onYaz}
+      placeholder={t.yorumPlaceholder}
+      yonerge={t.muhurleYonerge}
+      muhurlendi={t.muhurlendi}
+    />
   );
 }
 
@@ -1294,6 +1275,7 @@ function SeninCerceven3Vurus({ t, ortak, soru, yorum, setYorum, neAciyor, setNeA
 
 function DurumRozeti({ durum, ortak }) {
   if (!durum) return null;
+  if (durum === 'gecici') return <GeciciNot />;
   const renk = durum === 'hata' ? 'var(--uyari)' : durum === 'kaydedildi' ? 'var(--onay-soft)' : 'var(--ink-muted)';
   const metin = durum === 'kaydediliyor' ? ortak.kaydediliyor : durum === 'kaydedildi' ? ortak.kaydedildi : ortak.hata;
   return (
@@ -1315,11 +1297,9 @@ function BoslukPanel({ veri, t, ortak, boslukYansima, setBoslukYansima, onKapat,
 
   const kaydet = useDebouncedCallback(async (yeni) => {
     setDurum('kaydediliyor');
-    const ok = await boslukYansimasiKaydet(KARAKTER, boslukId, yeni);
-    if (ok) {
-      setBoslukYansima((prev) => ({ ...prev, [boslukId]: yeni }));
-      setDurum('kaydedildi');
-    } else setDurum('hata');
+    const sonuc = await boslukKaydet(KARAKTER, boslukId, yeni);
+    setBoslukYansima((prev) => ({ ...prev, [boslukId]: yeni }));
+    setDurum(sonuc);
   });
 
   return (

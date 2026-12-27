@@ -173,7 +173,7 @@ function GirisGerekli({ bc }) {
   return (
     <div style={kutuStil}>
       <p style={govdeStil}>{bc.auth.girisGerekli}</p>
-      <a href="/giris" style={{ ...ctaStil, textDecoration: 'none', display: 'inline-block' }}>{bc.auth.girisButon}</a>
+      <a href="/giris?geri=/batarya" style={{ ...ctaStil, textDecoration: 'none', display: 'inline-block' }}>{bc.auth.girisButon}</a>
     </div>
   );
 }

@@ -15,6 +15,7 @@ export default function DilToggle() {
     return (
       <button
         key={kod}
+        className="dil-dugme"
         onClick={() => dilAyarla(kod)}
         aria-pressed={aktif}
         style={{
@@ -41,9 +42,9 @@ export default function DilToggle() {
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.15rem' }}>
       {seg('tr', 'TR')}
-      <span style={{ color: 'var(--rule)', fontSize: '0.6rem' }}>·</span>
+      <span className="dil-ayrac" style={{ color: 'var(--rule)', fontSize: '0.6rem' }}>·</span>
       {seg('en', 'EN')}
-      <span style={{ color: 'var(--rule)', fontSize: '0.6rem' }}>·</span>
+      <span className="dil-ayrac" style={{ color: 'var(--rule)', fontSize: '0.6rem' }}>·</span>
       {seg('de', 'DE')}
     </span>
   );

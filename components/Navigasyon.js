@@ -162,6 +162,7 @@ export default function Navigasyon() {
   return (
     <>
       <header
+        className="nav-ust"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -177,6 +178,7 @@ export default function Navigasyon() {
       >
         <a
           href="/"
+          className="nav-marka"
           style={{
             fontFamily: 'var(--font-display), serif',
             fontWeight: 500,

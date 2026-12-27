@@ -302,7 +302,7 @@ export default function AnaSayfa() {
         width: '100%',
         boxSizing: 'border-box',
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))',
         gap: 'clamp(2rem, 5vw, 4rem)',
         alignItems: 'center',
       }}>
@@ -422,7 +422,7 @@ export default function AnaSayfa() {
 
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))',
           gap: '2.5rem',
           marginBottom: 'clamp(2rem, 4vw, 3rem)',
         }}>

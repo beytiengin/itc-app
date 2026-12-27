@@ -18,10 +18,32 @@
 
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { supabase } from '../app/lib/supabase';
-import { misafirSabitYaz } from '../app/lib/misafir'; // IMZA: S1-YURUYUS-01
+import { misafirSabitYaz, misafirMetin } from '../app/lib/misafir'; // IMZA: S1-YURUYUS-01
+import { GeciciNot } from './OtoKayitAlani';
 import { useDil } from '../app/lib/dil'; // IMZA: DE-COMP-01 — kayıt durumu metinleri üç-dilli
+
+import { adimKaydet, adimMetinleriniGetir } from '../app/lib/kulis'; // IMZA: TEL-YURUYUS-01
+
+// Yürüyüşün kendi arayüz metinleri (içerik karakter verisinden gelir).
+const YURUYUS_METIN = {
+  tr: {
+    kapanis: 'Kapanış', yogun: 'Yoğun sahne · acele yok', metinDogrusu: 'Metin doğrusu',
+    yaz: 'Yazmak istediğin kadar yaz…', simdiDegil: 'Şimdi değil — kapat', tamamla: 'Yürüyüşü tamamla',
+    cikis: 'Çıkış ritüeli', guvenliCikis: 'Güvenli çıkış · topraklanma', devam: 'Devam',
+  },
+  en: {
+    kapanis: 'Closing', yogun: 'Intense scene · no rush', metinDogrusu: 'Truth of the text',
+    yaz: 'Write as much as you like…', simdiDegil: 'Not now — close', tamamla: 'Complete the walk',
+    cikis: 'Exit ritual', guvenliCikis: 'Safe exit · grounding', devam: 'Continue',
+  },
+  de: {
+    kapanis: 'Abschluss', yogun: 'Intensive Szene · keine Eile', metinDogrusu: 'Tatsache des Textes',
+    yaz: 'Schreibe so viel, wie du möchtest…', simdiDegil: 'Jetzt nicht — schließen', tamamla: 'Gang abschließen',
+    cikis: 'Ausstiegsritual', guvenliCikis: 'Sicherer Ausstieg · Erdung', devam: 'Weiter',
+  },
+};
 
 const TON = 'var(--accent)';
 const ONAY = 'var(--onay)';
@@ -68,6 +90,7 @@ export default function BoslukYuruyusu({
   if (!y) return null;
 
   const { dil } = useDil(); // IMZA: DE-COMP-01
+  const m = YURUYUS_METIN[dil] || YURUYUS_METIN.tr;
 
   // ─── State ──────────────────────────────────────────────────────────────
   const [mode, setMode] = useState(ilkYuruyusMu ? 'esik' : 'istasyon');
@@ -113,9 +136,46 @@ export default function BoslukYuruyusu({
     }
   }
 
+  // IMZA: TEL-YURUYUS-01 — istasyonlarda yazılan metin eskiden hiç kaydedilmiyordu.
+  // antrenman_yansimalari'na yazılır (antrenman_id = 'yuruyus-<id>', adim_no =
+  // istasyon no); oturum yoksa cihazda tutulur. Yürüyüş yeniden açılınca geri gelir.
+  const metinKimligi = `yuruyus-${bosluk.id}`;
+  const bekleyen = useRef({}); // { istasyonNo: metin } — henüz gönderilmemiş
+  const zaman = useRef(null);
+  const [metinDurumu, setMetinDurumu] = useState(null);
+
+  async function metinleriGonder() {
+    clearTimeout(zaman.current);
+    const gidecek = bekleyen.current;
+    bekleyen.current = {};
+    for (const no of Object.keys(gidecek)) {
+      const sonuc = await adimKaydet(karakterId, metinKimligi, Number(no), gidecek[no]);
+      if (sonuc === 'hata' && !(no in bekleyen.current)) bekleyen.current[no] = gidecek[no];
+      setMetinDurumu(sonuc);
+    }
+  }
   function yansimaDegistir(no, metin) {
     setYansimalar((y) => ({ ...y, [no]: metin }));
+    setMetinDurumu(null);
+    bekleyen.current[no] = metin;
+    clearTimeout(zaman.current);
+    zaman.current = setTimeout(metinleriGonder, 1200);
   }
+  useEffect(() => {
+    let iptal = false;
+    adimMetinleriniGetir(karakterId, metinKimligi)
+      .then((kayitli) => { if (!iptal) setYansimalar((y) => ({ ...kayitli, ...y })); })
+      .catch(() => {});
+    const gizlenince = () => { if (document.visibilityState === 'hidden') metinleriGonder(); };
+    document.addEventListener('visibilitychange', gizlenince);
+    window.addEventListener('pagehide', metinleriGonder);
+    return () => {
+      iptal = true;
+      document.removeEventListener('visibilitychange', gizlenince);
+      window.removeEventListener('pagehide', metinleriGonder);
+      metinleriGonder();
+    };
+  }, [karakterId, metinKimligi]);
 
   function ileri() {
     if (sonIstasyonMu) {
@@ -189,14 +249,15 @@ export default function BoslukYuruyusu({
       backgroundColor: 'rgba(0, 0, 0, 0.92)',
       zIndex: 100,
       overflowY: 'auto',
-      padding: '2rem 1rem',
+      overscrollBehavior: 'contain', // iPhone: arkadaki sayfa kaymasın
+      padding: 'clamp(0.75rem, 4vw, 2rem) clamp(0.5rem, 3vw, 1rem)',
     }}>
       <div style={{
         maxWidth: '720px',
         margin: '0 auto',
         backgroundColor: 'var(--bg-base)',
         border: '1px solid var(--rule)',
-        padding: '2.4rem 2rem',
+        padding: 'clamp(1.4rem, 6vw, 2.4rem) clamp(1.1rem, 5vw, 2rem)',
         display: 'flex',
         flexDirection: 'column',
         gap: '1.8rem',
@@ -214,7 +275,7 @@ export default function BoslukYuruyusu({
               textTransform: 'uppercase',
               minWidth: '70px',
             }}>
-              {mode === 'kapanis' ? 'Kapanış' : istasyon?.zamanRozet}
+              {mode === 'kapanis' ? m.kapanis : istasyon?.zamanRozet}
             </span>
             <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--rule)', position: 'relative' }}>
               <div style={{
@@ -255,7 +316,7 @@ export default function BoslukYuruyusu({
                   letterSpacing: '0.3em',
                   color: UYARI,
                   textTransform: 'uppercase',
-                }}>Yoğun sahne · acele yok</span>
+                }}>{m.yogun}</span>
                 <p style={{
                   fontFamily: 'var(--font-body), sans-serif',
                   fontWeight: 300,
@@ -309,7 +370,7 @@ export default function BoslukYuruyusu({
                 onClick={esikIleri}
                 style={butonStili(esikAdimi < y.esik.adimlar.length - 1)}
               >
-                {esikAdimi < y.esik.adimlar.length - 1 ? 'Devam' : y.esik.buton}
+                {esikAdimi < y.esik.adimlar.length - 1 ? m.devam : y.esik.buton}
               </button>
             </div>
           </div>
@@ -371,7 +432,7 @@ export default function BoslukYuruyusu({
                   letterSpacing: '0.3em',
                   color: UYARI,
                   textTransform: 'uppercase',
-                }}>Metin doğrusu</span>
+                }}>{m.metinDogrusu}</span>
                 <p style={{
                   fontFamily: 'var(--font-body), sans-serif',
                   fontWeight: 300,
@@ -408,12 +469,16 @@ export default function BoslukYuruyusu({
               <textarea
                 value={yansimalar[istasyon.no] || ''}
                 onChange={(e) => yansimaDegistir(istasyon.no, e.target.value)}
-                placeholder={istasyon.yazmaPlaceholder || 'Yazmak istediğin kadar yaz…'}
+                placeholder={istasyon.yazmaPlaceholder || m.yaz}
                 rows={4}
                 style={textareaStili}
                 onFocus={(e) => { e.currentTarget.style.borderColor = TON; }}
-                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--rule)'; }}
+                onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--rule)'; metinleriGonder(); }}
               />
+            )}
+            {istasyon.yazmaAlani && metinDurumu === 'gecici' && <GeciciNot />}
+            {istasyon.yazmaAlani && metinDurumu === 'hata' && (
+              <span role="alert" style={{ fontFamily: 'var(--font-body), sans-serif', fontWeight: 300, fontSize: '0.72rem', color: UYARI, lineHeight: 1.5, textAlign: 'right' }}>{misafirMetin(dil).hata}</span>
             )}
 
             {/* Çatal */}
@@ -423,22 +488,21 @@ export default function BoslukYuruyusu({
                 secim={secimler[istasyon.catal.anahtar]}
                 muhur={muhurler[istasyon.catal.anahtar]}
                 onSec={(idx) => catalSec(istasyon.catal, idx)}
-                topraklanmaGosterildi={topraklanmaGosterildi[istasyon.catal.anahtar]}
-                onTopraklanmaGoster={() => setTopraklanmaGosterildi((t) => ({ ...t, [istasyon.catal.anahtar]: true }))}
+                m={m}
               />
             )}
 
             {/* İleri / kapanış butonu — KANON §5.4: SADECE buton üzerinde geçiş kalıbı */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.6rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.7rem', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.6rem' }}>
               <button onClick={() => onKapat?.(null)} style={iptalButonStili}>
-                Şimdi değil — kapat
+                {m.simdiDegil}
               </button>
               <button
                 onClick={ileri}
                 disabled={istasyon.catal && !secimler[istasyon.catal.anahtar]}
                 style={butonStili(istasyon.catal && !secimler[istasyon.catal.anahtar])}
               >
-                {sonIstasyonMu ? 'Yürüyüşü tamamla' : y.gecisButonu}
+                {sonIstasyonMu ? m.tamamla : y.gecisButonu}
               </button>
             </div>
           </div>
@@ -507,7 +571,7 @@ export default function BoslukYuruyusu({
                 letterSpacing: '0.3em',
                 color: ONAY,
                 textTransform: 'uppercase',
-              }}>Çıkış ritüeli</span>
+              }}>{m.cikis}</span>
               <p style={{
                 fontFamily: 'var(--font-display), serif',
                 fontStyle: 'italic',
@@ -540,7 +604,7 @@ export default function BoslukYuruyusu({
 }
 
 // ─── Çatal bileşeni ────────────────────────────────────────────────────────
-function CatalBloku({ catal, secim, muhur, onSec, topraklanmaGosterildi, onTopraklanmaGoster }) {
+function CatalBloku({ catal, secim, muhur, onSec, m }) {
   const aktifSec = catal.secenekler.findIndex((s) => s.deger === secim);
   return (
     <div style={{
@@ -634,7 +698,7 @@ function CatalBloku({ catal, secim, muhur, onSec, topraklanmaGosterildi, onTopra
             letterSpacing: '0.3em',
             color: ONAY,
             textTransform: 'uppercase',
-          }}>Güvenli çıkış · topraklanma</span>
+          }}>{m.guvenliCikis}</span>
           <p style={{
             fontFamily: 'var(--font-body), sans-serif',
             fontWeight: 300,

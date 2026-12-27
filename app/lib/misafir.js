@@ -11,6 +11,7 @@
 // localStorage anahtarları:
 //   itc-misafir-sabitler-{karakterId} → { "{bosluk_no}::{catal_anahtar}": row }
 //   itc-misafir-bosluk-{karakterId}   → { "{boslukId}": "metin" }
+//   itc-misafir-adim-{karakterId}     → { "{antrenmanId}::{adimNo}": "metin" }
 //   itc-kalibrasyon-taslak            → kalibrasyon sayfası yönetir (S1-KALIB-02).
 
 import { useEffect, useState } from 'react';
@@ -21,14 +22,17 @@ export const MISAFIR_METIN = {
   tr: {
     gecici: 'Bu seçim cihazında geçici tutulur. Kalıcı kaydetmek için giriş yap.',
     girisYap: 'Giriş yap →',
+    hata: 'Kaydedilemedi. Metnin bu ekranda duruyor; bağlantını kontrol et.',
   },
   en: {
     gecici: 'This choice is kept temporarily on this device. Sign in to save it permanently.',
     girisYap: 'Sign in →',
+    hata: 'Could not save. Your text is still on this screen; check your connection.',
   },
   de: {
     gecici: 'Diese Wahl wird vorübergehend auf diesem Gerät gespeichert. Melde dich an, um sie dauerhaft zu speichern.',
     girisYap: 'Anmelden →',
+    hata: 'Speichern fehlgeschlagen. Dein Text steht noch auf diesem Bildschirm; prüfe deine Verbindung.',
   },
 };
 
@@ -110,6 +114,29 @@ export async function misafirBosluklariOkuAnonim(karakterId) {
   return oku(`itc-misafir-bosluk-${karakterId}`) || {};
 }
 
+export function misafirBosluklariOku(karakterId) {
+  return oku(`itc-misafir-bosluk-${karakterId}`) || {};
+}
+
+// ─── Antrenman/sahne/yürüyüş adım metinleri (antrenman_yansimalari şekli) ───
+// IMZA: TEL-KAYIT-01
+export function misafirAdimYaz(karakterId, antrenmanId, adimNo, metin) {
+  const key = `itc-misafir-adim-${karakterId}`;
+  const mevcut = oku(key) || {};
+  mevcut[`${antrenmanId}::${adimNo}`] = metin;
+  return yazKey(key, mevcut);
+}
+
+export function misafirAdimlariOku(karakterId, antrenmanId) {
+  const mevcut = oku(`itc-misafir-adim-${karakterId}`) || {};
+  const onek = `${antrenmanId}::`;
+  const sonuc = {};
+  for (const id of Object.keys(mevcut)) {
+    if (id.startsWith(onek)) sonuc[id.slice(onek.length)] = mevcut[id];
+  }
+  return sonuc;
+}
+
 // ─── Girişte otomatik taşıma (Sprint 2) ─────────────────────────────────────
 // IMZA: S2-MISAFIR-02
 // Oturum açıldığında cihazdaki misafir kayıtları Supabase'e taşınır.
@@ -128,7 +155,7 @@ export async function misafirVerileriniTasi() {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && (k.startsWith('itc-misafir-sabitler-') || k.startsWith('itc-misafir-bosluk-'))) {
+      if (k && (k.startsWith('itc-misafir-sabitler-') || k.startsWith('itc-misafir-bosluk-') || k.startsWith('itc-misafir-adim-'))) {
         anahtarlar.push(k);
       }
     }
@@ -177,6 +204,42 @@ export async function misafirVerileriniTasi() {
             .from('oznel_sabitler')
             .upsert(yeniler, { onConflict: 'kullanici_id,karakter_id,bosluk_no,catal_anahtar' });
           if (error) { console.log('misafir taşıma (sabitler) hatası:', error); continue; }
+        }
+        try { localStorage.removeItem(key); } catch (e) {}
+      } else if (key.startsWith('itc-misafir-adim-')) {
+        // IMZA: TEL-KAYIT-01 — sahne ve yürüyüş metinleri; aynı SERVER-WINS politikası.
+        const karakterId = key.slice('itc-misafir-adim-'.length);
+        const harita = oku(key) || {};
+        const idler = Object.keys(harita).filter((id) => typeof harita[id] === 'string' && harita[id].trim() !== '');
+        if (idler.length === 0) { try { localStorage.removeItem(key); } catch (e) {} continue; }
+
+        const { data: mevcutlar, error: okumaHatasi } = await supabase
+          .from('antrenman_yansimalari')
+          .select('antrenman_id, adim_no')
+          .eq('kullanici_id', user.id)
+          .eq('karakter_id', karakterId);
+        if (okumaHatasi) continue;
+
+        const varOlan = new Set((mevcutlar || []).map((r) => `${r.antrenman_id}::${r.adim_no}`));
+        const yeniler = idler
+          .filter((id) => !varOlan.has(id))
+          .map((id) => {
+            const ayrac = id.lastIndexOf('::');
+            return {
+              kullanici_id: user.id,
+              karakter_id: karakterId,
+              antrenman_id: id.slice(0, ayrac),
+              adim_no: Number(id.slice(ayrac + 2)),
+              metin: harita[id],
+              son_guncelleme: new Date().toISOString(),
+            };
+          });
+
+        if (yeniler.length > 0) {
+          const { error } = await supabase
+            .from('antrenman_yansimalari')
+            .upsert(yeniler, { onConflict: 'kullanici_id,karakter_id,antrenman_id,adim_no' });
+          if (error) { console.log('misafir taşıma (adım) hatası:', error); continue; }
         }
         try { localStorage.removeItem(key); } catch (e) {}
       } else {

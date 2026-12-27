@@ -18,10 +18,10 @@ import { nina } from '../../../../data/pilot/nina';
 import BoslukYuruyusu from '../../../../components/BoslukYuruyusu';
 import { supabase } from '../../../lib/supabase';
 // IMZA: S1-NINA-00 — anonim misafir katmanı (Sprint 1)
-import { useOturum, misafirMetin, misafirSabitYaz, misafirSabitleriOkuAnonim } from '../../../lib/misafir';
+import { misafirSabitYaz, misafirSabitleriOkuAnonim } from '../../../lib/misafir';
+import OtoKayitAlani from '../../../../components/OtoKayitAlani'; // IMZA: TEL-KAYIT-01
 
 const TON = 'var(--accent)';
-const MT = misafirMetin('tr'); // Nina viewer şimdilik TR-only
 const ONAY = 'var(--uyari)';
 const KARAKTER_ID = 'nina';
 const ROMA = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V' };
@@ -430,7 +430,7 @@ export default function NinaPilotSayfasi() {
           birlesim_sahne_no: birlesim_sahne_no ?? null,
         });
         setYenile(n => n + 1);
-        return;
+        return 'gecici';
       }
       const { error } = await supabase.from('oznel_sabitler').upsert({
         kullanici_id: user.id,
@@ -442,10 +442,12 @@ export default function NinaPilotSayfasi() {
         muhur_metni,
         birlesim_sahne_no,
       }, { onConflict: 'kullanici_id,karakter_id,bosluk_no,catal_anahtar' });
-      if (error) console.log('sabitYaz hata:', error);
+      if (error) { console.log('sabitYaz hata:', error); return 'hata'; } // IMZA: TEL-KAYIT-01
       setYenile(n => n + 1);
+      return 'kaydedildi';
     } catch (e) {
       console.log('sabitYaz exception:', e);
+      return 'hata';
     }
   }
 
@@ -492,7 +494,7 @@ export default function NinaPilotSayfasi() {
   function anYaz(an, metin) {
     setAnYazmalari(prev => ({ ...prev, [an.id]: metin }));
     if (!metin || metin.trim().length === 0) return;
-    sabitYaz({
+    return sabitYaz({
       bosluk_no: an.id,
       catal_anahtar: an.id,
       secilen_dal: null,
@@ -1647,10 +1649,6 @@ function KatlananTercih({ t, secilen, onSec, ekstraNot, acikDisaridan }) {
 
 // ─── Yazma anı (serbest metin → mühür) ──────────────────────
 function YazmaAni({ an, deger, onYaz, etiket = 'Boşluk', gosterBaslik = true }) {
-  const { anonim } = useOturum(); // IMZA: S1-NINA-03
-  const [yerel, setYerel] = useState(deger || '');
-  const [kaydedildi, setKaydedildi] = useState(false);
-  useEffect(() => { setYerel(deger || ''); }, [deger]);
   return (
     <div style={{
       padding: gosterBaslik ? '0.85rem 1rem' : 0,
@@ -1680,47 +1678,13 @@ function YazmaAni({ an, deger, onYaz, etiket = 'Boşluk', gosterBaslik = true })
           }}>{an.soru}</p>
         </div>
       )}
-      <textarea
-        value={yerel}
-        onChange={(e) => { setYerel(e.target.value); setKaydedildi(false); }}
-        onBlur={() => { if (yerel !== (deger || '')) { onYaz(yerel); setKaydedildi(true); } }}
+      <OtoKayitAlani
+        deger={deger}
+        onYaz={onYaz}
         placeholder="Buraya yaz…"
-        rows={3}
-        style={{
-          width: '100%',
-          padding: '0.6rem 0.75rem',
-          border: '1px solid var(--rule)',
-          backgroundColor: 'var(--bg-base)',
-          color: 'var(--ink)',
-          fontFamily: 'var(--font-body), sans-serif',
-          fontWeight: 300,
-          fontSize: '0.85rem',
-          lineHeight: 1.65,
-          resize: 'vertical',
-          boxSizing: 'border-box',
-        }}
+        muhurlendi="✓ mühürlendi"
+        alanStil={{ backgroundColor: 'var(--bg-base)' }}
       />
-      {/* IMZA: S1-NINA-03 — anonimde "mühürlendi" yerine dürüst geçici-kayıt mesajı */}
-      {(kaydedildi || (deger && yerel === deger)) && yerel.trim().length > 0 && (
-        anonim ? (
-          <span style={{
-            fontFamily: 'var(--font-body), sans-serif',
-            fontWeight: 300,
-            fontSize: '0.7rem',
-            color: 'var(--uyari)',
-            lineHeight: 1.5,
-          }}>{MT.gecici} <a href={'/giris?geri=' + encodeURIComponent('/antrenman/karakter/nina')} style={{ color: 'var(--accent)', textDecoration: 'none' }}>{MT.girisYap}</a></span>
-        ) : (
-          <span style={{
-            fontFamily: 'var(--font-body), sans-serif',
-            fontWeight: 300,
-            fontSize: '0.65rem',
-            letterSpacing: '0.2em',
-            color: TON,
-            textTransform: 'uppercase',
-          }}>✓ mühürlendi</span>
-        )
-      )}
     </div>
   );
 }

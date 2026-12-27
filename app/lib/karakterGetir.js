@@ -59,6 +59,35 @@ export function birlestir(taban, katman) {
   return taban;
 }
 
+// IMZA: DE-YAPI-01 — birlestir'in kimlikli hali: iki dizinin elemanları aynı
+// kimliği (`no` ya da `id`) taşıyorsa sıraya göre değil KİMLİĞE göre eşlenir.
+// EN overlay'i bazı dizileri TR'den farklı sırada tutuyor (ör. Willy boslukSet);
+// sıra ile eşlemek yanlış metni yanlış boşluğa koyar. Yapı ve sıra TR'den gelir.
+function kimlikAnahtari(taban, katman) {
+  for (const k of ['no', 'id']) {
+    const tam = (d) => d.length > 0 && d.every((o) => o && typeof o === 'object' && o[k] != null);
+    if (tam(taban) && tam(katman)) return k;
+  }
+  return null;
+}
+export function birlestirKimlikli(taban, katman) {
+  if (katman == null) return taban;
+  if (Array.isArray(taban)) {
+    if (!Array.isArray(katman)) return taban;
+    const k = kimlikAnahtari(taban, katman);
+    return taban.map((o, i) => birlestirKimlikli(o, k ? katman.find((x) => x[k] === o[k]) : katman[i]));
+  }
+  if (typeof taban === 'object' && taban !== null) {
+    const r = { ...taban };
+    for (const k in katman) {
+      if (k in taban) r[k] = birlestirKimlikli(taban[k], katman[k]);
+    }
+    return r;
+  }
+  if (typeof katman === 'string' && katman.trim() !== '') return katman;
+  return taban;
+}
+
 /**
  * Karakter verisini istenen dilde getir.
  * - dil 'tr' veya yok: TR taban birebir döner (hızlı path, merge atlanır)

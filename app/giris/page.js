@@ -18,23 +18,43 @@ function GirisIcerik() {
   const { dil } = useDil();
   const t = ceviri(chromeI18n, dil).giris;
   const searchParams = useSearchParams();
-  const geri = searchParams.get('geri') || '/';
+  // Yalnız uygulama içi yola dön ('//site' ya da tam adres kabul edilmez).
+  const geriHam = searchParams.get('geri') || '/';
+  const geri = /^\/(?!\/)/.test(geriHam) ? geriHam : '/';
   const oauthHata = searchParams.get('hata') || '';
+  // IMZA: TEL-GIRIS-01 — onay maili başka uygulamanın tarayıcısında açılınca
+  // (telefonda Gmail vb.) adres onaylanır ama oturum taşınamaz; bunu "Google
+  // hatası" diye göstermek yanıltıcıydı.
+  const onaydanGeldi = searchParams.get('kaynak') === 'onay';
 
   const [mod, setMod] = useState('giris');
   const [email, setEmail] = useState('');
   const [sifre, setSifre] = useState('');
   const [ad, setAd] = useState('');
-  const [hata, setHata] = useState(oauthHata ? `${t.googleHataPrefix}${oauthHata}` : '');
+  const [hata, setHata] = useState('');
   const [yukleniyor, setYukleniyor] = useState(false);
   const [mesaj, setMesaj] = useState('');
   const [onaylanmadi, setOnaylanmadi] = useState(false);
 
+  // Dil ilk çizimden sonra çözülür; adresten gelen mesaj bu yüzden burada seçilir.
+  const adresMesaji = !oauthHata ? '' : onaydanGeldi ? t.onayBaskaTarayici : `${t.googleHataPrefix}${oauthHata}`;
+
+  // Supabase'in İngilizce hata metinlerinden sık görülenleri kullanıcının diline çevir.
+  function hataMetni(error) {
+    const kod = error.code || '';
+    if (kod === 'weak_password') return t.sifreZayif;
+    if (kod === 'email_address_invalid' || kod === 'validation_failed') return t.emailGecersiz;
+    if (kod === 'user_already_exists' || kod === 'email_exists') return t.hesapVar;
+    if (kod === 'over_email_send_rate_limit' || kod === 'over_request_rate_limit') return t.cokDeneme;
+    return error.message;
+  }
+
   async function kayitOl() {
     if (!ad.trim()) { setHata(t.adZorunlu); return; }
+    if (!email.trim()) { setHata(t.emailZorunlu); return; }
     setYukleniyor(true);
     setHata('');
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password: sifre,
       options: {
@@ -43,7 +63,10 @@ function GirisIcerik() {
       },
     });
     if (error) {
-      setHata(error.message);
+      setHata(hataMetni(error));
+    } else if (data?.user && data.user.identities?.length === 0) {
+      // Adres zaten kayıtlı: Supabase hata döndürmez, mail de göndermez.
+      setHata(t.hesapVar);
     } else {
       setMesaj(t.onayMesaji);
     }
@@ -64,7 +87,7 @@ function GirisIcerik() {
       },
     });
     if (error) {
-      setHata(error.message);
+      setHata(hataMetni(error));
     } else {
       setOnaylanmadi(false);
       setMesaj(t.onayYenidenGonderildi || t.onayMesaji);
@@ -192,11 +215,19 @@ function GirisIcerik() {
               )}
 
               {/* EMAIL FORM */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+              {/* <form>: iPhone klavyesindeki "Git" tuşu ve şifre kaydetme/doldurma çalışsın */}
+              <form
+                onSubmit={(e) => { e.preventDefault(); if (!yukleniyor) (mod === 'giris' ? girisYap : kayitOl)(); }}
+                noValidate
+                style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}
+              >
 
                 {mod === 'kayit' && (
                   <input
                     type="text"
+                    name="ad"
+                    autoComplete="name"
+                    aria-label={t.placeholderAd}
                     placeholder={t.placeholderAd}
                     value={ad}
                     onChange={e => setAd(e.target.value)}
@@ -206,6 +237,11 @@ function GirisIcerik() {
 
                 <input
                   type="email"
+                  name="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  aria-label={t.placeholderEmail}
                   placeholder={t.placeholderEmail}
                   value={email}
                   onChange={e => setEmail(e.target.value)}
@@ -214,14 +250,17 @@ function GirisIcerik() {
 
                 <input
                   type="password"
+                  name="sifre"
+                  autoComplete={mod === 'giris' ? 'current-password' : 'new-password'}
+                  aria-label={t.placeholderSifre}
                   placeholder={t.placeholderSifre}
                   value={sifre}
                   onChange={e => setSifre(e.target.value)}
                   style={inputStil}
                 />
 
-                {hata && (
-                  <p style={{ fontFamily: 'var(--font-body), sans-serif', fontWeight: 200, fontSize: '0.75rem', color: 'var(--uyari)', margin: 0 }}>{hata}</p>
+                {(hata || adresMesaji) && (
+                  <p role="alert" style={{ fontFamily: 'var(--font-body), sans-serif', fontWeight: 300, fontSize: '0.8rem', lineHeight: 1.5, color: 'var(--uyari)', margin: 0 }}>{hata || adresMesaji}</p>
                 )}
 
                 {onaylanmadi && (
@@ -236,7 +275,7 @@ function GirisIcerik() {
                 )}
 
                 <button
-                  onClick={mod === 'giris' ? girisYap : kayitOl}
+                  type="submit"
                   disabled={yukleniyor}
                   style={{ marginTop: '0.5rem', padding: '1.2rem', border: '1px solid var(--accent)', backgroundColor: 'transparent', color: 'var(--accent)', fontFamily: 'var(--font-body), sans-serif', fontWeight: 200, fontSize: '0.75rem', letterSpacing: '0.3em', textTransform: 'uppercase', cursor: yukleniyor ? 'not-allowed' : 'pointer', opacity: yukleniyor ? 0.5 : 1, transition: 'all 0.3s ease' }}
                   onMouseEnter={e => { if (!yukleniyor) { e.currentTarget.style.backgroundColor = 'var(--accent)'; e.currentTarget.style.color = 'var(--bg-base)'; }}}
@@ -245,7 +284,7 @@ function GirisIcerik() {
                   {yukleniyor ? t.bekle : mod === 'giris' ? t.basliGiris : t.basliKayit}
                 </button>
 
-              </div>
+              </form>
             </>
           )}
 

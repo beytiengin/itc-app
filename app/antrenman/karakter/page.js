@@ -40,6 +40,17 @@ function karakterToplamlari(raw) {
   };
 }
 
+// IMZA: TEL-DIL-02 — çalışma sayfası bu dilde henüz olmayan karakterler. Kart
+// bunu baştan söyler; öğrenci içeri girince Türkçe metinle karşılaşmasın.
+const YALNIZ_TURKCE = { en: ['nina', 'biff'], de: ['nina'] };
+
+function DilNotu({ karakterId, dil, t }) {
+  if (!YALNIZ_TURKCE[dil]?.includes(karakterId)) return null;
+  return (
+    <span style={{ fontFamily: 'var(--font-body), sans-serif', fontWeight: 400, fontSize: '0.72rem', color: 'var(--uyari)' }}>{t.yalnizTurkce}</span>
+  );
+}
+
 // Karakter listesi vitrin — yalnızca tema çipleri (mizaç karttan çıktı,
 // karakter sayfasında tam liste vardır). En fazla 4 tema gösterilir
 // (slice ile render-only kısıtlama; veride tam liste durur).
@@ -214,8 +225,9 @@ export default function KarakterListesi() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
               <span style={{ fontFamily: 'var(--font-display), serif', fontWeight: 400, fontSize: '1.6rem', color: 'var(--ink)', lineHeight: 1 }}>Nina</span>
               <MetaSatiri karakterId="nina" t={t} />
+              <DilNotu karakterId="nina" dil={dil} t={t} />
             </div>
-            <p style={{ fontFamily: 'var(--font-body), sans-serif', fontWeight: 200, fontSize: '0.78rem', color: 'var(--ink-muted)', lineHeight: 1.7, margin: 0 }}>
+            <p lang="tr" style={{ fontFamily: 'var(--font-body), sans-serif', fontWeight: 200, fontSize: '0.78rem', color: 'var(--ink-muted)', lineHeight: 1.7, margin: 0 }}>
               Martı'nın yaşayan karakteri — oyun bittiğinde ölmeyen ilk karakter. Sahneler, boşluklar ve adım adım yürüyüşlerle kurulur.
             </p>
           </a>
@@ -284,6 +296,7 @@ export default function KarakterListesi() {
 
 // ─── AKTİF KART — primary/secondary tipolojisi ─────────────────────────────
 function AktifKart({ karakterId, ad, href, isPrimary, adim, t }) {
+  const { dil } = useDil();
   const kenarRengi = isPrimary ? 'var(--accent)' : 'var(--rule)';
   const kenarKalinligi = isPrimary ? '2px' : '1px';
   const solBant = isPrimary ? '5px solid var(--accent)' : null;
@@ -330,6 +343,7 @@ function AktifKart({ karakterId, ad, href, isPrimary, adim, t }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
         <span style={{ fontFamily: 'var(--font-display), serif', fontWeight: 400, fontSize: '1.6rem', color: 'var(--ink)', lineHeight: 1 }}>{ad}</span>
         <MetaSatiri karakterId={karakterId} t={t} />
+        <DilNotu karakterId={karakterId} dil={dil} t={t} />
       </div>
       <p style={{ fontFamily: 'var(--font-body), sans-serif', fontWeight: 200, fontSize: '0.78rem', color: 'var(--ink-muted)', lineHeight: 1.7, margin: 0 }}>
         {t[karakterId]?.aciklama}
