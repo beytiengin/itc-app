@@ -395,7 +395,7 @@ const hamletDE = {
           ],
         },
         {
-          soru: '„O meine prophetische Seele! Mein Oheim!“ — als Claudius\\u2019 Name aus dem Mund des Geistes kam, was tat die Bestätigung des Geahnten Hamlet?',
+          soru: '„O meine prophetische Seele! Mein Oheim!“ — als Claudius’ Name aus dem Mund des Geistes kam, was tat die Bestätigung des Geahnten Hamlet?',
           secenekler: [
             { baslik: 'Etwas wie Erleichterung', aciklama: 'Der unbenennbare Verdacht fand endlich einen Namen; schrecklich, aber nun etwas Fassbares.', oznelSabit: 'Im Augenblick der Bestätigung fühlte ich eine beschämende Erleichterung — also war ich nicht wahnsinnig. Die dunkelste Nachricht ließ mich zuerst atmen.' },
             { baslik: 'Zusammenbruch', aciklama: 'Ahnen ist eines, es aus dem Mund des Vaters hören ein anderes; die Gewissheit schwerer als der Zweifel.', oznelSabit: 'Den Verdacht konnte ich tragen — die Gewissheit nicht. Als jener Name fiel, stürzte auch die letzte feste Mauer meiner Welt ein.' },
@@ -645,7 +645,7 @@ const hamletDE = {
           soru: 'Im Grab ringt er mit Laertes: „Die Liebe von vierzigtausend Brüdern erreicht die meine nicht.“ Worum war dieser Kampf?',
           secenekler: [
             { baslik: 'Der Ausbruch der Trauer', aciklama: 'Alles monatelang Unterdrückte explodierte in jener Grube; die erste und letzte offene Erklärung seiner Liebe — zu spät, aber wahr.', oznelSabit: 'Meine Liebe schrie ich zum ersten Mal an ihrem Grab — alles, was ich zu ihren Lebzeiten nicht sagen konnte, brüllte ich in ihre Erde. Eine verspätete Erklärung; doch der aufrichtigste Satz meines Lebens.' },
-            { baslik: 'Der Kampf um das Recht der Trauer', aciklama: 'Laertes\\u2019 zur Schau gestellte Trauer machte ihn rasend — „dein Schmerz kann nicht größer sein als meiner.“ Ob der Kampf um Ophelia oder darum war, wer die Trauer trägt — bleibt vermischt.', oznelSabit: 'In jener Grube — kämpfte ich um Ophelia oder um mein Recht auf Trauer — ich kann es noch nicht trennen. Mein Schmerz war wahr; doch in jenem Augenblick ließ ich meinen Schmerz wetteifern, und ich sah es.' },
+            { baslik: 'Der Kampf um das Recht der Trauer', aciklama: 'Laertes’ zur Schau gestellte Trauer machte ihn rasend — „dein Schmerz kann nicht größer sein als meiner.“ Ob der Kampf um Ophelia oder darum war, wer die Trauer trägt — bleibt vermischt.', oznelSabit: 'In jener Grube — kämpfte ich um Ophelia oder um mein Recht auf Trauer — ich kann es noch nicht trennen. Mein Schmerz war wahr; doch in jenem Augenblick ließ ich meinen Schmerz wetteifern, und ich sah es.' },
           ],
         },
         {
@@ -696,7 +696,7 @@ const hamletDE = {
           soru: 'Vor dem Duell entschuldigt er sich bei Laertes: „Was ich tat, tat nicht ich — mein Wahnsinn tat es; und Hamlet ist selbst dessen Opfer.“ Was war diese Entschuldigung?',
           secenekler: [
             { baslik: 'Sie war echt', aciklama: 'Er glaubt wirklich an die Existenz eines von ihm getrennten Hamlet — jene Tür hatte er im Gemach der Mutter einmal gesehen. Der Wahnsinn ist nun nicht mehr nur Maske, sondern Erklärung.', oznelSabit: 'Jene Entschuldigung war keine Formel — irgendwo glaubte ich wirklich, dass die Hand, die Polonius tötete, nicht ganz meine war. War dieser Glaube ein Trost oder eine Flucht; mit ihm betrat ich den Saal.' },
-            { baslik: 'Sie war Diplomatie', aciklama: 'Eine elegante Formel vor dem Hof; die Unmöglichkeit, die wahre Entschuldigung auszusprechen. „Ich tötete deinen Vater, ich zerstörte deine Schwester“ — das ist unsagbar; der Wahnsinn ist der Name des Sagbaren.', oznelSabit: 'Meine wahre Entschuldigung war unsagbar — an ihrer Stelle sagte ich das Sagbare: meinen Wahnsinn. In Laertes\\u2019 Augen wussten wir beide, dass jener Satz eine Lüge war.' },
+            { baslik: 'Sie war Diplomatie', aciklama: 'Eine elegante Formel vor dem Hof; die Unmöglichkeit, die wahre Entschuldigung auszusprechen. „Ich tötete deinen Vater, ich zerstörte deine Schwester“ — das ist unsagbar; der Wahnsinn ist der Name des Sagbaren.', oznelSabit: 'Meine wahre Entschuldigung war unsagbar — an ihrer Stelle sagte ich das Sagbare: meinen Wahnsinn. In Laertes’ Augen wussten wir beide, dass jener Satz eine Lüge war.' },
           ],
         },
         {
