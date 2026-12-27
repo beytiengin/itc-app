@@ -690,7 +690,7 @@ function OlayDugumu({ olay, acik, onAc, t, anSecimleri, anYazmalari, onAnSec, on
                   border: 'none', borderRadius: '2px', padding: '0.7rem 1.2rem',
                 }}
               >
-                {t.yuruyusBaslatBosluk || t.yuruyusBaslat || 'Bu anı adım adım kur'}
+                {t.yuruyusBaslatOlay || 'Bu anı adım adım kur'}
               </button>
             )}
             {olay.yuk && (

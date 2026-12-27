@@ -500,6 +500,10 @@ const macbethI18n = {
       iliskilerSayim: 'people',
       dokunAc: 'tap to open',
       kunyeBaslik: 'Profile',
+      // IMZA: TEL-YURUYUS-DIL-01 — yuruyus dugmesi EN/DE'de Turkce kaliyordu
+      yuruyusBaslat: 'Build this scene step by step',
+      yuruyusBaslatBosluk: 'Build this gap step by step',
+      yuruyusBaslatOlay: 'Build this moment step by step',
       kaynakMetin: 'text',
       kaynakCikarim: 'inference',
       kapat: 'close',
@@ -2017,6 +2021,10 @@ const macbethI18n = {
       iliskilerSayim: 'Personen',
       dokunAc: 'antippen, öffnen',
       kunyeBaslik: 'Profil',
+      // IMZA: TEL-YURUYUS-DIL-01 — yuruyus dugmesi EN/DE'de Turkce kaliyordu
+      yuruyusBaslat: 'Diese Szene Schritt für Schritt aufbauen',
+      yuruyusBaslatBosluk: 'Diese Lücke Schritt für Schritt aufbauen',
+      yuruyusBaslatOlay: 'Diesen Augenblick Schritt für Schritt aufbauen',
       kaynakMetin: 'Text',
       kaynakCikarim: 'Schluss',
       kapat: 'schließen',

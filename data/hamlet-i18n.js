@@ -508,6 +508,10 @@ const hamletI18n = {
       altyazi: 'Manuscript',
       doorwayGiris: 'A way in',
       kunyeBaslik: 'Profile',
+      // IMZA: TEL-YURUYUS-DIL-01 — yuruyus dugmesi EN/DE'de Turkce kaliyordu
+      yuruyusBaslat: 'Build this scene step by step',
+      yuruyusBaslatBosluk: 'Build this gap step by step',
+      yuruyusBaslatOlay: 'Build this moment step by step',
       kaynakMetin: 'text',
       kaynakCikarim: 'inference',
       fazOyunOncesi: 'Before the Play',
@@ -1953,6 +1957,10 @@ const hamletI18n = {
       altyazi: 'Das Manuskript',
       doorwayGiris: 'Ein Einstieg',
       kunyeBaslik: 'Profil',
+      // IMZA: TEL-YURUYUS-DIL-01 — yuruyus dugmesi EN/DE'de Turkce kaliyordu
+      yuruyusBaslat: 'Diese Szene Schritt für Schritt aufbauen',
+      yuruyusBaslatBosluk: 'Diese Lücke Schritt für Schritt aufbauen',
+      yuruyusBaslatOlay: 'Diesen Augenblick Schritt für Schritt aufbauen',
       kaynakMetin: 'Text',
       kaynakCikarim: 'Schluss',
       fazOyunOncesi: 'Vor dem Stück',
